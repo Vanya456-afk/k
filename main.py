@@ -1,7 +1,13 @@
 import os
+import sys
+import logging
 import asyncio
 import random
 import sqlite3
+
+# Настраиваем подробные логи, чтобы видеть ВСЕ ошибки на Render
+logging.basicConfig(level=logging.INFO, stream=sys.stdout)
+
 from aiogram import Bot, Dispatcher, F
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 from aiogram.filters import CommandStart
@@ -13,7 +19,8 @@ from admin import admin_router
 BOT_TOKEN = os.getenv("8486862609:AAFr81Q3ymky0ZrkveGE7xyzIDhVa4EDR7M")
 
 if not BOT_TOKEN:
-    raise ValueError("ОШИБКА: BOT_TOKEN не найден в переменных окружения!")
+    logging.error("❌ КРИТИЧЕСКАЯ ОШИБКА: Переменная BOT_TOKEN не найдена!")
+    sys.exit(1)
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -259,9 +266,13 @@ async def transfer_market(message: Message):
     await message.answer("🛒 Раздел трансферов в разработке! Скоро вы сможете покупать новых звёздных игроков.")
 
 async def main():
-    init_db()
-    print("Бот успешно запущен!")
-    await dp.start_polling(bot)
+    try:
+        init_db()
+        logging.info("База данных успешно инициализирована.")
+        logging.info("Запуск бота...")
+        await dp.start_polling(bot)
+    except Exception as e:
+        logging.critical(f"❌ Произошла ошибка при запуске бота: {e}", exc_info=True)
 
 if __name__ == "__main__":
     asyncio.run(main())
