@@ -15,9 +15,8 @@ from aiogram.filters import CommandStart
 from database import init_db
 from admin import admin_router
 
-# Чтение токена из переменных окружения
-BOT_TOKEN = os.getenv("8486862609:AAFr81Q3ymky0ZrkveGE7xyzIDhVa4EDR7M")
-
+# Вставь свой токен вторым аргументом (вместо 'ТВОЙ_ТОКЕН_ТУТ')
+BOT_TOKEN = os.getenv("BOT_TOKEN", "8486862609:AAFr81Q3ymky0ZrkveGE7xyzIDhVa4EDR7M")
 if not BOT_TOKEN:
     logging.error("❌ КРИТИЧЕСКАЯ ОШИБКА: Переменная BOT_TOKEN не найдена!")
     sys.exit(1)
