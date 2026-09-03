@@ -2,6 +2,8 @@ import os
 import random
 import json
 import logging
+import time
+import threading
 from flask import Flask, request, jsonify
 import requests
 
@@ -158,8 +160,12 @@ def send_message(chat_id, text, reply_markup=None):
     if reply_markup:
         payload["reply_markup"] = json.dumps(reply_markup)
     
-    response = requests.post(f"{API_URL}/sendMessage", json=payload)
-    return response.json()
+    try:
+        response = requests.post(f"{API_URL}/sendMessage", json=payload, timeout=10)
+        return response.json()
+    except Exception as e:
+        logging.error(f"Error sending message: {e}")
+        return None
 
 def edit_message(chat_id, message_id, text, reply_markup=None):
     """Редактирование сообщения"""
@@ -172,8 +178,12 @@ def edit_message(chat_id, message_id, text, reply_markup=None):
     if reply_markup:
         payload["reply_markup"] = json.dumps(reply_markup)
     
-    response = requests.post(f"{API_URL}/editMessageText", json=payload)
-    return response.json()
+    try:
+        response = requests.post(f"{API_URL}/editMessageText", json=payload, timeout=10)
+        return response.json()
+    except Exception as e:
+        logging.error(f"Error editing message: {e}")
+        return None
 
 def get_theme_keyboard():
     """Клавиатура выбора темы"""
@@ -302,13 +312,11 @@ def handle_callback(chat_id, message_id, callback_data):
         user["current_q"] += 1
         send_question(chat_id, user_id)
 
-# ===== ОБРАБОТКА ТЕКСТОВЫХ КОМАНД =====
 def handle_text(chat_id, text):
-    """Обработка текстовых сообщений (для простоты)"""
+    """Обработка текстовых сообщений"""
     text_lower = text.lower()
     
     if text_lower in ["мистецтво", "мустецтво", "искусство", "art"]:
-        # Запускаем тест по искусству
         user_id = chat_id
         theme = "art"
         theme_info = THEMES[theme]
@@ -333,7 +341,6 @@ def handle_text(chat_id, text):
         send_question(chat_id, user_id)
     
     elif text_lower in ["міфи", "мифы", "myth"]:
-        # Запускаем тест по мифам
         user_id = chat_id
         theme = "myth"
         theme_info = THEMES[theme]
@@ -365,56 +372,80 @@ def handle_text(chat_id, text):
             "Або просто напишіть: <b>Міфи</b> або <b>Мистецтво</b>"
         )
 
-# ===== WEBHOOK =====
-@app.route("/webhook", methods=["POST"])
-def webhook():
-    """Обработка входящих обновлений от Telegram"""
-    data = request.get_json()
-    logging.info(f"Received update: {data}")
-    
-    if "message" in data:
-        msg = data["message"]
-        chat_id = msg["chat"]["id"]
-        
-        if "text" in msg:
-            text = msg["text"]
-            if text == "/start":
-                start(chat_id)
-            else:
-                # Обработка текстовых сообщений
-                handle_text(chat_id, text)
-    
-    elif "callback_query" in data:
-        callback = data["callback_query"]
-        chat_id = callback["message"]["chat"]["id"]
-        message_id = callback["message"]["message_id"]
-        callback_data = callback["data"]
-        
-        # Отвечаем на callback query
-        requests.post(f"{API_URL}/answerCallbackQuery", json={
-            "callback_query_id": callback["id"]
-        })
-        
-        handle_callback(chat_id, message_id, callback_data)
-    
-    return jsonify({"ok": True})
+# ===== ПОЛЛИНГ (основной цикл) =====
+last_update_id = 0
 
+def poll_updates():
+    """Основной цикл получения обновлений"""
+    global last_update_id
+    logging.info("Starting polling...")
+    
+    while True:
+        try:
+            # Получаем обновления
+            params = {"timeout": 30, "allowed_updates": ["message", "callback_query"]}
+            if last_update_id:
+                params["offset"] = last_update_id + 1
+            
+            response = requests.get(f"{API_URL}/getUpdates", params=params, timeout=35)
+            if response.status_code != 200:
+                logging.error(f"Error getting updates: {response.status_code}")
+                time.sleep(5)
+                continue
+            
+            data = response.json()
+            if not data.get("ok"):
+                logging.error(f"API error: {data}")
+                time.sleep(5)
+                continue
+            
+            for update in data.get("result", []):
+                last_update_id = update["update_id"]
+                
+                if "message" in update:
+                    msg = update["message"]
+                    chat_id = msg["chat"]["id"]
+                    
+                    if "text" in msg:
+                        text = msg["text"]
+                        if text == "/start":
+                            start(chat_id)
+                        else:
+                            handle_text(chat_id, text)
+                
+                elif "callback_query" in update:
+                    callback = update["callback_query"]
+                    chat_id = callback["message"]["chat"]["id"]
+                    message_id = callback["message"]["message_id"]
+                    callback_data = callback["data"]
+                    
+                    # Отвечаем на callback query
+                    requests.post(f"{API_URL}/answerCallbackQuery", json={
+                        "callback_query_id": callback["id"]
+                    })
+                    
+                    handle_callback(chat_id, message_id, callback_data)
+            
+        except Exception as e:
+            logging.error(f"Error in polling loop: {e}")
+            time.sleep(5)
+
+# ===== FLASK ДЛЯ РЕНДЕРА =====
 @app.route("/", methods=["GET"])
 def index():
-    return "Bot is running!"
+    return "Bot is running with polling!"
 
-@app.route("/setwebhook", methods=["GET"])
-def set_webhook():
-    """Ручная установка вебхука"""
-    webhook_url = os.environ.get("WEBHOOK_URL")
-    if not webhook_url:
-        return "WEBHOOK_URL not set", 400
-    
-    response = requests.post(f"{API_URL}/setWebhook", json={"url": webhook_url})
-    return jsonify(response.json())
+@app.route("/health", methods=["GET"])
+def health():
+    return "OK"
 
 # ===== ЗАПУСК =====
 if __name__ == "__main__":
+    # Запускаем поллинг в отдельном потоке
+    poll_thread = threading.Thread(target=poll_updates, daemon=True)
+    poll_thread.start()
+    
+    # Запускаем Flask для здоровья Render
     port = int(os.environ.get("PORT", 5000))
-    logging.info(f"Starting bot on port {port}")
+    logging.info(f"Starting Flask on port {port}")
     app.run(host="0.0.0.0", port=port)
