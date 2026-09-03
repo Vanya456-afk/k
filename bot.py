@@ -215,39 +215,119 @@ def edit_message(chat_id, message_id, text, reply_markup=None):
         logging.error(f"Error editing message: {e}")
         return None
 
+# ===== КЛАВИАТУРЫ =====
+def get_subject_keyboard():
+    """Клавиатура выбора предмета"""
+    return {
+        "inline_keyboard": [
+            [{"text": "🇺🇦 Українська мова", "callback_data": "subject_ukr_mova"}],
+            [{"text": "📚 Українська література", "callback_data": "subject_ukr_lit"}],
+            [{"text": "🌍 Зарубіжна література", "callback_data": "subject_zarlit"}]
+        ]
+    }
+
 def get_theme_keyboard():
+    """Клавиатура выбора темы (для Зарубежной литературы)"""
     return {
         "inline_keyboard": [
             [{"text": "🏛️ Міфи", "callback_data": "theme_myth"}],
-            [{"text": "🎨 Мистецтво", "callback_data": "theme_art"}]
+            [{"text": "🎨 Мистецтво", "callback_data": "theme_art"}],
+            [{"text": "🔙 Назад до предметів", "callback_data": "back_to_subjects"}]
         ]
     }
 
 def get_options_keyboard(q_index, theme):
     """Создает клавиатуру с вариантами ответов для конкретного вопроса"""
-    # Выбираем правильный список вопросов в зависимости от темы
     if theme == "myth":
         q_list = QUESTIONS_MYTH
     else:
         q_list = QUESTIONS_ART
     
-    # Получаем варианты ответов для конкретного вопроса
     options = q_list[q_index]["options"]
-    
     keyboard = []
     for i, opt in enumerate(options):
         keyboard.append([{"text": opt, "callback_data": f"ans_{theme}_{q_index}_{i}"}])
     return {"inline_keyboard": keyboard}
 
+def get_back_keyboard():
+    """Клавиатура с кнопкой назад"""
+    return {
+        "inline_keyboard": [
+            [{"text": "🔙 Назад до предметів", "callback_data": "back_to_subjects"}]
+        ]
+    }
+
 # ===== ОБРАБОТЧИКИ =====
 def start(chat_id):
     user_id = chat_id
-    user_data[user_id] = {}
+    user_data[user_id] = {"state": "subjects"}
     send_message(
         chat_id,
-        "👋 Привіт! Це тест-бот за підручником 6 класу.\nОберіть тему, з якої хочете пройти тест:",
-        get_theme_keyboard()
+        "👋 Привіт! Я бот-помічник для 6 класу.\n\n"
+        "Оберіть предмет, з якого хочете пройти тест:",
+        get_subject_keyboard()
     )
+
+def handle_subject(chat_id, subject):
+    """Обработка выбора предмета"""
+    user_id = chat_id
+    user_data[user_id]["subject"] = subject
+    
+    if subject == "zarlit":
+        # Зарубежная литература - показываем темы
+        send_message(
+            chat_id,
+            "🌍 <b>Зарубіжна література</b>\n\n"
+            "Оберіть тему, з якої хочете пройти тест:",
+            get_theme_keyboard()
+        )
+    elif subject == "ukr_mova":
+        send_message(
+            chat_id,
+            "🇺🇦 <b>Українська мова</b>\n\n"
+            "😊 Ви що сюди прийшли? Я ще працюю над цим розділом.\n"
+            "Чекайте новин! 🚀",
+            get_back_keyboard()
+        )
+    elif subject == "ukr_lit":
+        send_message(
+            chat_id,
+            "📚 <b>Українська література</b>\n\n"
+            "😊 Ви що сюди прийшли? Я ще працюю над цим розділом.\n"
+            "Чекайте новин! 🚀",
+            get_back_keyboard()
+        )
+
+def start_test(chat_id, theme):
+    """Запуск теста по выбранной теме"""
+    user_id = chat_id
+    user_data[user_id]["theme"] = theme
+    user_data[user_id]["state"] = "testing"
+    
+    if theme == "myth":
+        questions = QUESTIONS_MYTH.copy()
+        theme_name = "Міфи"
+        emoji = "🏛️"
+    else:
+        questions = QUESTIONS_ART.copy()
+        theme_name = "Мистецтво"
+        emoji = "🎨"
+    
+    random.shuffle(questions)
+
+    user_data[user_id]["questions"] = questions
+    user_data[user_id]["current_q"] = 0
+    user_data[user_id]["score"] = 0
+    user_data[user_id]["wrong"] = []
+    user_data[user_id]["total"] = len(questions)
+
+    send_message(
+        chat_id,
+        f"{emoji} <b>Розпочинаємо тест {theme_name}!</b>\n"
+        f"Всього запитань: {len(questions)}.\n\n"
+        "Готові? Відповідайте на кожне питання, обираючи варіант."
+    )
+    send_question(chat_id, user_id)
 
 def send_question(chat_id, user_id):
     user = user_data.get(user_id)
@@ -261,7 +341,6 @@ def send_question(chat_id, user_id):
         show_results(chat_id, user_id)
         return
 
-    # Получаем вопрос из правильного списка
     theme = user["theme"]
     if theme == "myth":
         q = QUESTIONS_MYTH[q_index]
@@ -300,44 +379,37 @@ def show_results(chat_id, user_id):
         text += "🎉 <b>Вітаю! Жодної помилки! Ви чудово знаєте тему!</b>"
 
     send_message(chat_id, text)
-    send_message(chat_id, "Щоб пройти інший тест, натисніть /start")
+    send_message(
+        chat_id,
+        "Щоб пройти інший тест, натисніть /start\n"
+        "Або оберіть інший предмет:",
+        get_subject_keyboard()
+    )
 
 def handle_callback(chat_id, message_id, callback_data):
     user_id = chat_id
     
-    if callback_data.startswith("theme_"):
-        theme = callback_data.split("_")[1]
-        
-        # Выбираем правильный список вопросов
-        if theme == "myth":
-            questions = QUESTIONS_MYTH.copy()
-            theme_name = "Міфи"
-            emoji = "🏛️"
-        else:
-            questions = QUESTIONS_ART.copy()
-            theme_name = "Мистецтво"
-            emoji = "🎨"
-        
-        random.shuffle(questions)
-
-        user_data[user_id] = {
-            "theme": theme,
-            "questions": questions,
-            "current_q": 0,
-            "score": 0,
-            "wrong": [],
-            "total": len(questions)
-        }
-
+    # ===== НАЗАД К ПРЕДМЕТАМ =====
+    if callback_data == "back_to_subjects":
+        user_data[user_id] = {"state": "subjects"}
         edit_message(
             chat_id,
             message_id,
-            f"{emoji} <b>Розпочинаємо тест {theme_name}!</b>\n"
-            f"Всього запитань: {len(questions)}.\n\n"
-            "Готові? Відповідайте на кожне питання, обираючи варіант."
+            "👋 Оберіть предмет, з якого хочете пройти тест:",
+            get_subject_keyboard()
         )
-        send_question(chat_id, user_id)
-
+    
+    # ===== ВЫБОР ПРЕДМЕТА =====
+    elif callback_data.startswith("subject_"):
+        subject = callback_data.split("_")[1]
+        handle_subject(chat_id, subject)
+    
+    # ===== ВЫБОР ТЕМЫ (для Зарубежной литературы) =====
+    elif callback_data.startswith("theme_"):
+        theme = callback_data.split("_")[1]
+        start_test(chat_id, theme)
+    
+    # ===== ОТВЕТ НА ВОПРОС =====
     elif callback_data.startswith("ans_"):
         parts = callback_data.split("_")
         theme = parts[1]
@@ -348,7 +420,6 @@ def handle_callback(chat_id, message_id, callback_data):
             send_message(chat_id, "Почніть тест заново через /start")
             return
 
-        # Получаем правильный ответ из правильного списка
         if theme == "myth":
             q = QUESTIONS_MYTH[q_index]
         else:
@@ -369,67 +440,12 @@ def handle_callback(chat_id, message_id, callback_data):
         send_question(chat_id, user_id)
 
 def handle_text(chat_id, text):
-    text_lower = text.lower()
-    
-    # Запуск теста "Мистецтво" по тексту
-    if text_lower in ["мистецтво", "мустецтво", "искусство", "art"]:
-        user_id = chat_id
-        theme = "art"
-        questions = QUESTIONS_ART.copy()
-        random.shuffle(questions)
-        theme_name = "Мистецтво"
-        emoji = "🎨"
-
-        user_data[user_id] = {
-            "theme": theme,
-            "questions": questions,
-            "current_q": 0,
-            "score": 0,
-            "wrong": [],
-            "total": len(questions)
-        }
-
-        send_message(
-            chat_id,
-            f"{emoji} <b>Розпочинаємо тест {theme_name}!</b>\n"
-            f"Всього запитань: {len(questions)}.\n\n"
-            "Готові? Відповідайте на кожне питання, обираючи варіант."
-        )
-        send_question(chat_id, user_id)
-    
-    # Запуск теста "Міфи" по тексту
-    elif text_lower in ["міфи", "мифы", "myth"]:
-        user_id = chat_id
-        theme = "myth"
-        questions = QUESTIONS_MYTH.copy()
-        random.shuffle(questions)
-        theme_name = "Міфи"
-        emoji = "🏛️"
-
-        user_data[user_id] = {
-            "theme": theme,
-            "questions": questions,
-            "current_q": 0,
-            "score": 0,
-            "wrong": [],
-            "total": len(questions)
-        }
-
-        send_message(
-            chat_id,
-            f"{emoji} <b>Розпочинаємо тест {theme_name}!</b>\n"
-            f"Всього запитань: {len(questions)}.\n\n"
-            "Готові? Відповідайте на кожне питання, обираючи варіант."
-        )
-        send_question(chat_id, user_id)
-    
-    else:
-        send_message(
-            chat_id,
-            "❓ Я не розумію цю команду.\n"
-            "Натисніть /start, щоб вибрати тему тесту.\n"
-            "Або просто напишіть: <b>Міфи</b> або <b>Мистецтво</b>"
-        )
+    """Обработка текстовых сообщений"""
+    send_message(
+        chat_id,
+        "❓ Будь ласка, використовуйте кнопки для навігації.\n"
+        "Натисніть /start, щоб почати заново."
+    )
 
 # ===== ПОЛЛИНГ =====
 last_update_id = 0
