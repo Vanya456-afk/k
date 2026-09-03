@@ -1,34 +1,16 @@
 import os
 import random
 import logging
-from aiogram import Bot, Dispatcher, types
-from aiogram.filters import Command
-from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.webhook.aiohttp_server import SimpleWebhookUpdate, setup_application
-from aiohttp import web
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import Updater, CommandHandler, CallbackQueryHandler, CallbackContext
 
-# ===== ЛОГИРОВАНИЕ =====
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
 
-# ===== ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ =====
 TOKEN = os.environ.get("BOT_TOKEN")
 if not TOKEN:
     raise ValueError("Не задана переменная BOT_TOKEN")
 
-WEBHOOK_HOST = os.environ.get("WEBHOOK_HOST")  # например, https://your-app.onrender.com
-WEBHOOK_PATH = "/webhook"
-WEBHOOK_URL = f"{WEBHOOK_HOST}{WEBHOOK_PATH}"
-
-# ===== ИНИЦИАЛИЗАЦИЯ =====
-bot = Bot(token=TOKEN)
-storage = MemoryStorage()
-dp = Dispatcher(storage=storage)
-
-# ===== ВОПРОСЫ ДЛЯ ТЕСТА "Міфи" (10 шт.) =====
+# ===== ВОПРОСЫ =====
 QUESTIONS_MYTH = [
     {
         "question": "Що означає слово «міф» у перекладі з грецької?",
@@ -91,7 +73,6 @@ QUESTIONS_MYTH = [
     }
 ]
 
-# ===== ВОПРОСЫ ДЛЯ ТЕСТА "Мистецтво" (10 шт., по материалам) =====
 QUESTIONS_ART = [
     {
         "question": "Що дарує людям мистецтво, творчо відображаючи життя?",
@@ -158,165 +139,136 @@ THEMES = {
     "art": {"name": "Мистецтво", "questions": QUESTIONS_ART, "emoji": "🎨"}
 }
 
-# ===== FSM СОСТОЯНИЯ =====
-class TestState(StatesGroup):
-    choosing_theme = State()
-    answering = State()
-
-# ===== ХРАНИЛИЩЕ ДАННЫХ ПОЛЬЗОВАТЕЛЯ =====
 user_data = {}
 
-# ===== КЛАВИАТУРЫ =====
 def get_theme_keyboard():
-    buttons = [
-        [InlineKeyboardButton(text="🏛️ Міфи", callback_data="theme_myth")],
-        [InlineKeyboardButton(text="🎨 Мистецтво", callback_data="theme_art")]
+    keyboard = [
+        [InlineKeyboardButton("🏛️ Міфи", callback_data="theme_myth")],
+        [InlineKeyboardButton("🎨 Мистецтво", callback_data="theme_art")]
     ]
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
+    return InlineKeyboardMarkup(keyboard)
 
-def get_options_keyboard(q_index: int, theme: str):
+def get_options_keyboard(q_index, theme):
     q_list = THEMES[theme]["questions"]
-    buttons = []
+    keyboard = []
     for i, opt in enumerate(q_list[q_index]["options"]):
-        callback = f"ans_{theme}_{q_index}_{i}"
-        buttons.append([InlineKeyboardButton(text=opt, callback_data=callback)])
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
+        keyboard.append([InlineKeyboardButton(opt, callback_data=f"ans_{theme}_{q_index}_{i}")])
+    return InlineKeyboardMarkup(keyboard)
 
-# ===== ОБРАБОТЧИКИ =====
-@dp.message(Command("start"))
-async def cmd_start(message: types.Message, state: FSMContext):
-    user_id = message.from_user.id
+def start(update: Update, context: CallbackContext):
+    user_id = update.effective_user.id
     user_data[user_id] = {}
-    await state.set_state(TestState.choosing_theme)
-    await message.answer(
+    update.message.reply_text(
         "👋 Привіт! Це тест-бот за підручником 6 класу.\n"
         "Оберіть тему, з якої хочете пройти тест:",
         reply_markup=get_theme_keyboard()
     )
 
-@dp.callback_query(lambda c: c.data.startswith("theme_"))
-async def process_theme(callback: types.CallbackQuery, state: FSMContext):
-    await callback.answer()
-    user_id = callback.from_user.id
-    theme = callback.data.split("_")[1]
-    theme_info = THEMES[theme]
-    questions = theme_info["questions"].copy()
-    random.shuffle(questions)
+def button_callback(update: Update, context: CallbackContext):
+    query = update.callback_query
+    query.answer()
+    user_id = query.from_user.id
+    data = query.data
 
-    user_data[user_id] = {
-        "theme": theme,
-        "questions": questions,
-        "current_q": 0,
-        "score": 0,
-        "wrong": [],
-        "total": len(questions)
-    }
+    if data.startswith("theme_"):
+        theme = data.split("_")[1]
+        theme_info = THEMES[theme]
+        questions = theme_info["questions"].copy()
+        random.shuffle(questions)
 
-    await state.set_state(TestState.answering)
-    await callback.message.answer(
-        f"{theme_info['emoji']} Розпочинаємо тест **{theme_info['name']}**!\n"
-        f"Всього запитань: {len(questions)}.\n\n"
-        "Готові? Відповідайте на кожне питання, обираючи варіант."
-    )
-    await send_question(callback.message, user_id)
+        user_data[user_id] = {
+            "theme": theme,
+            "questions": questions,
+            "current_q": 0,
+            "score": 0,
+            "wrong": [],
+            "total": len(questions)
+        }
 
-async def send_question(message: types.Message, user_id: int):
-    data = user_data.get(user_id)
-    if not data:
-        await message.answer("Будь ласка, натисніть /start, щоб почати заново.")
+        query.edit_message_text(
+            f"{theme_info['emoji']} Розпочинаємо тест **{theme_info['name']}**!\n"
+            f"Всього запитань: {len(questions)}.\n\n"
+            "Готові? Відповідайте на кожне питання, обираючи варіант.",
+            parse_mode="Markdown"
+        )
+        send_question(query.message, user_id, context)
+
+    elif data.startswith("ans_"):
+        parts = data.split("_")
+        theme = parts[1]
+        q_index = int(parts[2])
+        chosen = int(parts[3])
+        user = user_data.get(user_id)
+        if not user:
+            query.message.reply_text("Почніть тест заново через /start")
+            return
+
+        q = user["questions"][q_index]
+        correct = q["correct"]
+
+        if chosen == correct:
+            user["score"] += 1
+            reply = "✅ **Правильно!**"
+        else:
+            user["wrong"].append(q_index)
+            reply = f"❌ **Неправильно.**\nПравильна відповідь: **{q['options'][correct]}**"
+
+        query.message.reply_text(reply, parse_mode="Markdown")
+
+        user["current_q"] += 1
+        send_question(query.message, user_id, context)
+
+def send_question(message, user_id, context):
+    user = user_data.get(user_id)
+    if not user:
+        message.reply_text("Будь ласка, натисніть /start, щоб почати заново.")
         return
 
-    q_index = data["current_q"]
-    total = data["total"]
+    q_index = user["current_q"]
+    total = user["total"]
     if q_index >= total:
-        await show_results(message, user_id)
+        show_results(message, user_id)
         return
 
-    q = data["questions"][q_index]
-    theme = data["theme"]
+    q = user["questions"][q_index]
+    theme = user["theme"]
     text = (f"📌 **Питання {q_index+1} з {total}**\n"
             f"{q['question']}\n\n"
             f"Оберіть відповідь:")
-    await message.answer(text, reply_markup=get_options_keyboard(q_index, theme))
+    message.reply_text(text, parse_mode="Markdown", reply_markup=get_options_keyboard(q_index, theme))
 
-@dp.callback_query(lambda c: c.data.startswith("ans_"))
-async def process_answer(callback: types.CallbackQuery, state: FSMContext):
-    await callback.answer()
-    user_id = callback.from_user.id
-    data = user_data.get(user_id)
-    if not data:
-        await callback.message.answer("Почніть тест заново через /start")
+def show_results(message, user_id):
+    user = user_data.get(user_id)
+    if not user:
         return
 
-    parts = callback.data.split("_")
-    theme = parts[1]
-    q_index = int(parts[2])
-    chosen = int(parts[3])
-    q = data["questions"][q_index]
-    correct = q["correct"]
+    total = user["total"]
+    score = user["score"]
+    wrong = user["wrong"]
 
-    if chosen == correct:
-        data["score"] += 1
-        reply = "✅ **Правильно!**"
-    else:
-        data["wrong"].append(q_index)
-        reply = (f"❌ **Неправильно.**\n"
-                 f"Правильна відповідь: **{q['options'][correct]}**")
-
-    await callback.message.answer(reply)
-
-    data["current_q"] += 1
-    await send_question(callback.message, user_id)
-
-async def show_results(message: types.Message, user_id: int):
-    data = user_data[user_id]
-    total = data["total"]
-    score = data["score"]
-    wrong = data["wrong"]
-
-    text = (f"🏁 **Тест завершено!**\n\n"
-            f"🔹 Набрано балів: **{score} з {total}**\n")
+    text = f"🏁 **Тест завершено!**\n\n🔹 Набрано балів: **{score} з {total}**\n"
 
     if wrong:
-        text += f"🔹 Кількість помилок: **{len(wrong)}**\n\n"
-        text += "📖 **Розбір помилок:**\n"
+        text += f"🔹 Кількість помилок: **{len(wrong)}**\n\n📖 **Розбір помилок:**\n"
         for idx in wrong:
-            q = data["questions"][idx]
+            q = user["questions"][idx]
             correct_opt = q['options'][q['correct']]
-            text += f"• **Питання {idx+1}:** {q['question']}\n"
-            text += f"  ✅ Правильна відповідь: {correct_opt}\n\n"
+            text += f"• **Питання {idx+1}:** {q['question']}\n  ✅ Правильна відповідь: {correct_opt}\n\n"
     else:
         text += "🎉 **Вітаю! Жодної помилки! Ви чудово знаєте тему!**"
 
-    await message.answer(text)
-    await message.answer("Щоб пройти інший тест, натисніть /start")
+    message.reply_text(text, parse_mode="Markdown")
+    message.reply_text("Щоб пройти інший тест, натисніть /start")
 
-# ===== НАСТРОЙКА ВЕБХУКА =====
-async def on_startup():
-    # Устанавливаем вебхук при старте приложения
-    await bot.set_webhook(WEBHOOK_URL)
-
-# ===== ЗАПУСК AioHTTP =====
 def main():
-    # Создаём приложение aiohttp
-    app = web.Application()
+    updater = Updater(TOKEN, use_context=True)
+    dp = updater.dispatcher
 
-    # Настраиваем вебхук для aiogram
-    webhook_requests_handler = SimpleWebhookUpdate(
-        dispatcher=dp,
-        bot=bot,
-        # Можно указать секретный токен для проверки, если нужно
-    )
-    # Регистрируем вебхук на путь
-    app.router.post(WEBHOOK_PATH, webhook_requests_handler)
+    dp.add_handler(CommandHandler("start", start))
+    dp.add_handler(CallbackQueryHandler(button_callback))
 
-    # Добавляем обработчик startup
-    app.on_startup.append(on_startup)
-
-    # Запускаем веб-сервер (Render задаёт порт через PORT)
-    port = int(os.environ.get("PORT", 8080))
-    logger.info(f"Starting webhook server on port {port}")
-    web.run_app(app, host="0.0.0.0", port=port)
+    updater.start_polling()
+    updater.idle()
 
 if __name__ == "__main__":
     main()
