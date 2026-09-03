@@ -217,7 +217,6 @@ def edit_message(chat_id, message_id, text, reply_markup=None):
 
 # ===== КЛАВИАТУРЫ =====
 def get_subject_keyboard():
-    """Клавиатура выбора предмета"""
     return {
         "inline_keyboard": [
             [{"text": "🇺🇦 Українська мова", "callback_data": "subject_ukr_mova"}],
@@ -227,7 +226,6 @@ def get_subject_keyboard():
     }
 
 def get_theme_keyboard():
-    """Клавиатура выбора темы (для Зарубежной литературы)"""
     return {
         "inline_keyboard": [
             [{"text": "🏛️ Міфи", "callback_data": "theme_myth"}],
@@ -237,7 +235,6 @@ def get_theme_keyboard():
     }
 
 def get_options_keyboard(q_index, theme):
-    """Создает клавиатуру с вариантами ответов для конкретного вопроса"""
     if theme == "myth":
         q_list = QUESTIONS_MYTH
     else:
@@ -250,7 +247,6 @@ def get_options_keyboard(q_index, theme):
     return {"inline_keyboard": keyboard}
 
 def get_back_keyboard():
-    """Клавиатура с кнопкой назад"""
     return {
         "inline_keyboard": [
             [{"text": "🔙 Назад до предметів", "callback_data": "back_to_subjects"}]
@@ -269,12 +265,10 @@ def start(chat_id):
     )
 
 def handle_subject(chat_id, subject):
-    """Обработка выбора предмета"""
     user_id = chat_id
     user_data[user_id]["subject"] = subject
     
     if subject == "zarlit":
-        # Зарубежная литература - показываем темы
         send_message(
             chat_id,
             "🌍 <b>Зарубіжна література</b>\n\n"
@@ -299,7 +293,6 @@ def handle_subject(chat_id, subject):
         )
 
 def start_test(chat_id, theme):
-    """Запуск теста по выбранной теме"""
     user_id = chat_id
     user_data[user_id]["theme"] = theme
     user_data[user_id]["state"] = "testing"
@@ -389,7 +382,6 @@ def show_results(chat_id, user_id):
 def handle_callback(chat_id, message_id, callback_data):
     user_id = chat_id
     
-    # ===== НАЗАД К ПРЕДМЕТАМ =====
     if callback_data == "back_to_subjects":
         user_data[user_id] = {"state": "subjects"}
         edit_message(
@@ -399,17 +391,14 @@ def handle_callback(chat_id, message_id, callback_data):
             get_subject_keyboard()
         )
     
-    # ===== ВЫБОР ПРЕДМЕТА =====
     elif callback_data.startswith("subject_"):
         subject = callback_data.split("_")[1]
         handle_subject(chat_id, subject)
     
-    # ===== ВЫБОР ТЕМЫ (для Зарубежной литературы) =====
     elif callback_data.startswith("theme_"):
         theme = callback_data.split("_")[1]
         start_test(chat_id, theme)
     
-    # ===== ОТВЕТ НА ВОПРОС =====
     elif callback_data.startswith("ans_"):
         parts = callback_data.split("_")
         theme = parts[1]
@@ -440,12 +429,27 @@ def handle_callback(chat_id, message_id, callback_data):
         send_question(chat_id, user_id)
 
 def handle_text(chat_id, text):
-    """Обработка текстовых сообщений"""
     send_message(
         chat_id,
         "❓ Будь ласка, використовуйте кнопки для навігації.\n"
         "Натисніть /start, щоб почати заново."
     )
+
+# ===== ПИНГ 24/7 =====
+def keep_alive():
+    """Каждые 5 минут пингуем себя, чтобы Render не засыпал"""
+    time.sleep(60)  # Даём серверу запуститься
+    while True:
+        try:
+            # Пингуем свой сервер
+            url = os.environ.get("RENDER_EXTERNAL_URL", "http://localhost:5000")
+            response = requests.get(f"{url}/ping", timeout=10)
+            logging.info(f"Ping 24/7: {response.status_code}")
+        except Exception as e:
+            logging.error(f"Ping error: {e}")
+        
+        # Спим 5 минут
+        time.sleep(300)  # 5 минут
 
 # ===== ПОЛЛИНГ =====
 last_update_id = 0
@@ -505,17 +509,28 @@ def poll_updates():
 # ===== FLASK =====
 @app.route("/", methods=["GET"])
 def index():
-    return "Bot is running with polling!"
+    return "Bot is running with polling! 24/7"
+
+@app.route("/ping", methods=["GET"])
+def ping():
+    """Эндпоинт для пинга"""
+    return "Pong!", 200
 
 @app.route("/health", methods=["GET"])
 def health():
-    return "OK"
+    return "OK", 200
 
 # ===== ЗАПУСК =====
 if __name__ == "__main__":
+    # Запускаем пинг 24/7 в отдельном потоке
+    ping_thread = threading.Thread(target=keep_alive, daemon=True)
+    ping_thread.start()
+    
+    # Запускаем поллинг в отдельном потоке
     poll_thread = threading.Thread(target=poll_updates, daemon=True)
     poll_thread.start()
     
+    # Запускаем Flask для Render
     port = int(os.environ.get("PORT", 5000))
     logging.info(f"Starting Flask on port {port}")
     app.run(host="0.0.0.0", port=port)
