@@ -13,11 +13,10 @@ TOKEN = os.environ.get("BOT_TOKEN")
 if not TOKEN:
     raise ValueError("Не задана переменная BOT_TOKEN")
 
-# ===== НАСТРОЙКИ =====
 API_URL = f"https://api.telegram.org/bot{TOKEN}"
 app = Flask(__name__)
 
-# ===== ВОПРОСЫ =====
+# ===== ВОПРОСЫ ДЛЯ ТЕСТА "МІФИ" =====
 QUESTIONS_MYTH = [
     {
         "question": "Що означає слово «міф» у перекладі з грецької?",
@@ -26,18 +25,22 @@ QUESTIONS_MYTH = [
     },
     {
         "question": "Як відрізняються міфи від казок?",
-        "options": ["А) Міфи — це вигадка, а казки — реальність",
-                    "Б) Казки пояснюють природу, а міфи — ні",
-                    "В) Міфи сприймали як реальність, казки — як вигадку",
-                    "Г) Немає відмінностей"],
+        "options": [
+            "А) Міфи — це вигадка, а казки — реальність",
+            "Б) Казки пояснюють природу, а міфи — ні",
+            "В) Міфи сприймали як реальність, казки — як вигадку",
+            "Г) Немає відмінностей"
+        ],
         "correct": 2
     },
     {
         "question": "Яка з груп НЕ належить до основних груп міфів за тематикою?",
-        "options": ["А) Міфи про творення світу",
-                    "Б) Міфи про походження рослин і тварин",
-                    "В) Міфи про сучасні технології",
-                    "Г) Календарні міфи"],
+        "options": [
+            "А) Міфи про творення світу",
+            "Б) Міфи про походження рослин і тварин",
+            "В) Міфи про сучасні технології",
+            "Г) Календарні міфи"
+        ],
         "correct": 2
     },
     {
@@ -72,27 +75,31 @@ QUESTIONS_MYTH = [
     },
     {
         "question": "Чому міфи виникали в первісному суспільстві? (Найкраща відповідь)",
-        "options": ["А) Для розваги",
-                    "Б) Щоб пояснити явища природи та встановити порядок",
-                    "В) Щоб записати історію",
-                    "Г) Щоб вигадати богів"],
+        "options": [
+            "А) Для розваги",
+            "Б) Щоб пояснити явища природи та встановити порядок",
+            "В) Щоб записати історію",
+            "Г) Щоб вигадати богів"
+        ],
         "correct": 1
     }
 ]
 
+# ===== ВОПРОСЫ ДЛЯ ТЕСТА "МИСТЕЦТВО" =====
 QUESTIONS_ART = [
     {
         "question": "Що дарує людям мистецтво, творчо відображаючи життя?",
-        "options": ["А) Практичну користь", "Б) Естетичне задоволення",
-                    "В) Наукові знання", "Г) Матеріальні блага"],
+        "options": ["А) Практичну користь", "Б) Естетичне задоволення", "В) Наукові знання", "Г) Матеріальні блага"],
         "correct": 1
     },
     {
         "question": "Чим митці відрізняються від науковців чи журналістів?",
-        "options": ["А) Вони точно фіксують факти",
-                    "Б) Вони копіюють реальність",
-                    "В) Вони не мають на меті точно фіксувати факти дійсності",
-                    "Г) Вони використовують тільки цифри"],
+        "options": [
+            "А) Вони точно фіксують факти",
+            "Б) Вони копіюють реальність",
+            "В) Вони не мають на меті точно фіксувати факти дійсності",
+            "Г) Вони використовують тільки цифри"
+        ],
         "correct": 2
     },
     {
@@ -127,16 +134,17 @@ QUESTIONS_ART = [
     },
     {
         "question": "Коли термін «література» почали широко використовувати?",
-        "options": ["А) У XVII столітті", "Б) У XVIII столітті",
-                    "В) У XIX столітті", "Г) У XX столітті"],
+        "options": ["А) У XVII столітті", "Б) У XVIII столітті", "В) У XIX столітті", "Г) У XX столітті"],
         "correct": 1
     },
     {
         "question": "Що таке художній образ згідно з теорією літератури?",
-        "options": ["А) Точна копія реальності",
-                    "Б) Творче відображення явища, предмета, характеру, події чи ідеї",
-                    "В) Словесний опис фактів",
-                    "Г) Геометрична фігура"],
+        "options": [
+            "А) Точна копія реальності",
+            "Б) Творче відображення явища, предмета, характеру, події чи ідеї",
+            "В) Словесний опис фактів",
+            "Г) Геометрична фігура"
+        ],
         "correct": 1
     }
 ]
@@ -151,15 +159,9 @@ user_data = {}
 
 # ===== ФУНКЦИИ =====
 def send_message(chat_id, text, reply_markup=None):
-    """Отправка сообщения через Telegram API"""
-    payload = {
-        "chat_id": chat_id,
-        "text": text,
-        "parse_mode": "HTML"
-    }
+    payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
     if reply_markup:
         payload["reply_markup"] = json.dumps(reply_markup)
-    
     try:
         response = requests.post(f"{API_URL}/sendMessage", json=payload, timeout=10)
         return response.json()
@@ -168,16 +170,9 @@ def send_message(chat_id, text, reply_markup=None):
         return None
 
 def edit_message(chat_id, message_id, text, reply_markup=None):
-    """Редактирование сообщения"""
-    payload = {
-        "chat_id": chat_id,
-        "message_id": message_id,
-        "text": text,
-        "parse_mode": "HTML"
-    }
+    payload = {"chat_id": chat_id, "message_id": message_id, "text": text, "parse_mode": "HTML"}
     if reply_markup:
         payload["reply_markup"] = json.dumps(reply_markup)
-    
     try:
         response = requests.post(f"{API_URL}/editMessageText", json=payload, timeout=10)
         return response.json()
@@ -186,7 +181,6 @@ def edit_message(chat_id, message_id, text, reply_markup=None):
         return None
 
 def get_theme_keyboard():
-    """Клавиатура выбора темы"""
     return {
         "inline_keyboard": [
             [{"text": "🏛️ Міфи", "callback_data": "theme_myth"}],
@@ -195,7 +189,6 @@ def get_theme_keyboard():
     }
 
 def get_options_keyboard(q_index, theme):
-    """Клавиатура с вариантами ответа"""
     q_list = THEMES[theme]["questions"]
     keyboard = []
     for i, opt in enumerate(q_list[q_index]["options"]):
@@ -204,7 +197,6 @@ def get_options_keyboard(q_index, theme):
 
 # ===== ОБРАБОТЧИКИ =====
 def start(chat_id):
-    """Обработчик команды /start"""
     user_id = chat_id
     user_data[user_id] = {}
     send_message(
@@ -214,7 +206,6 @@ def start(chat_id):
     )
 
 def send_question(chat_id, user_id):
-    """Отправка вопроса"""
     user = user_data.get(user_id)
     if not user:
         send_message(chat_id, "Будь ласка, натисніть /start, щоб почати заново.")
@@ -235,7 +226,6 @@ def send_question(chat_id, user_id):
     send_message(chat_id, text, get_options_keyboard(q_index, theme))
 
 def show_results(chat_id, user_id):
-    """Показ результатов"""
     user = user_data.get(user_id)
     if not user:
         return
@@ -260,7 +250,6 @@ def show_results(chat_id, user_id):
     send_message(chat_id, "Щоб пройти інший тест, натисніть /start")
 
 def handle_callback(chat_id, message_id, callback_data):
-    """Обработчик нажатий на кнопки"""
     user_id = chat_id
     
     if callback_data.startswith("theme_"):
@@ -313,7 +302,6 @@ def handle_callback(chat_id, message_id, callback_data):
         send_question(chat_id, user_id)
 
 def handle_text(chat_id, text):
-    """Обработка текстовых сообщений"""
     text_lower = text.lower()
     
     if text_lower in ["мистецтво", "мустецтво", "искусство", "art"]:
@@ -372,17 +360,15 @@ def handle_text(chat_id, text):
             "Або просто напишіть: <b>Міфи</b> або <b>Мистецтво</b>"
         )
 
-# ===== ПОЛЛИНГ (основной цикл) =====
+# ===== ПОЛЛИНГ =====
 last_update_id = 0
 
 def poll_updates():
-    """Основной цикл получения обновлений"""
     global last_update_id
     logging.info("Starting polling...")
     
     while True:
         try:
-            # Получаем обновления
             params = {"timeout": 30, "allowed_updates": ["message", "callback_query"]}
             if last_update_id:
                 params["offset"] = last_update_id + 1
@@ -419,7 +405,6 @@ def poll_updates():
                     message_id = callback["message"]["message_id"]
                     callback_data = callback["data"]
                     
-                    # Отвечаем на callback query
                     requests.post(f"{API_URL}/answerCallbackQuery", json={
                         "callback_query_id": callback["id"]
                     })
@@ -430,7 +415,7 @@ def poll_updates():
             logging.error(f"Error in polling loop: {e}")
             time.sleep(5)
 
-# ===== FLASK ДЛЯ РЕНДЕРА =====
+# ===== FLASK =====
 @app.route("/", methods=["GET"])
 def index():
     return "Bot is running with polling!"
@@ -441,11 +426,9 @@ def health():
 
 # ===== ЗАПУСК =====
 if __name__ == "__main__":
-    # Запускаем поллинг в отдельном потоке
     poll_thread = threading.Thread(target=poll_updates, daemon=True)
     poll_thread.start()
     
-    # Запускаем Flask для здоровья Render
     port = int(os.environ.get("PORT", 5000))
     logging.info(f"Starting Flask on port {port}")
     app.run(host="0.0.0.0", port=port)
