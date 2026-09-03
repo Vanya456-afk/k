@@ -297,16 +297,80 @@ def handle_callback(chat_id, message_id, callback_data):
             user["wrong"].append(q_index)
             reply = f"❌ <b>Неправильно.</b>\nПравильна відповідь: <b>{q['options'][correct]}</b>"
 
-        send_message(chat_id, reply, parse_mode="HTML")
+        send_message(chat_id, reply)
 
         user["current_q"] += 1
         send_question(chat_id, user_id)
+
+# ===== ОБРАБОТКА ТЕКСТОВЫХ КОМАНД =====
+def handle_text(chat_id, text):
+    """Обработка текстовых сообщений (для простоты)"""
+    text_lower = text.lower()
+    
+    if text_lower in ["мистецтво", "мустецтво", "искусство", "art"]:
+        # Запускаем тест по искусству
+        user_id = chat_id
+        theme = "art"
+        theme_info = THEMES[theme]
+        questions = theme_info["questions"].copy()
+        random.shuffle(questions)
+
+        user_data[user_id] = {
+            "theme": theme,
+            "questions": questions,
+            "current_q": 0,
+            "score": 0,
+            "wrong": [],
+            "total": len(questions)
+        }
+
+        send_message(
+            chat_id,
+            f"{theme_info['emoji']} <b>Розпочинаємо тест {theme_info['name']}!</b>\n"
+            f"Всього запитань: {len(questions)}.\n\n"
+            "Готові? Відповідайте на кожне питання, обираючи варіант."
+        )
+        send_question(chat_id, user_id)
+    
+    elif text_lower in ["міфи", "мифы", "myth"]:
+        # Запускаем тест по мифам
+        user_id = chat_id
+        theme = "myth"
+        theme_info = THEMES[theme]
+        questions = theme_info["questions"].copy()
+        random.shuffle(questions)
+
+        user_data[user_id] = {
+            "theme": theme,
+            "questions": questions,
+            "current_q": 0,
+            "score": 0,
+            "wrong": [],
+            "total": len(questions)
+        }
+
+        send_message(
+            chat_id,
+            f"{theme_info['emoji']} <b>Розпочинаємо тест {theme_info['name']}!</b>\n"
+            f"Всього запитань: {len(questions)}.\n\n"
+            "Готові? Відповідайте на кожне питання, обираючи варіант."
+        )
+        send_question(chat_id, user_id)
+    
+    else:
+        send_message(
+            chat_id,
+            "❓ Я не розумію цю команду.\n"
+            "Натисніть /start, щоб вибрати тему тесту.\n"
+            "Або просто напишіть: <b>Міфи</b> або <b>Мистецтво</b>"
+        )
 
 # ===== WEBHOOK =====
 @app.route("/webhook", methods=["POST"])
 def webhook():
     """Обработка входящих обновлений от Telegram"""
     data = request.get_json()
+    logging.info(f"Received update: {data}")
     
     if "message" in data:
         msg = data["message"]
@@ -316,6 +380,9 @@ def webhook():
             text = msg["text"]
             if text == "/start":
                 start(chat_id)
+            else:
+                # Обработка текстовых сообщений
+                handle_text(chat_id, text)
     
     elif "callback_query" in data:
         callback = data["callback_query"]
@@ -336,11 +403,18 @@ def webhook():
 def index():
     return "Bot is running!"
 
+@app.route("/setwebhook", methods=["GET"])
+def set_webhook():
+    """Ручная установка вебхука"""
+    webhook_url = os.environ.get("WEBHOOK_URL")
+    if not webhook_url:
+        return "WEBHOOK_URL not set", 400
+    
+    response = requests.post(f"{API_URL}/setWebhook", json={"url": webhook_url})
+    return jsonify(response.json())
+
 # ===== ЗАПУСК =====
 if __name__ == "__main__":
-    # Устанавливаем вебхук при запуске
-    webhook_url = os.environ.get("WEBHOOK_URL", "http://localhost:5000/webhook")
-    requests.post(f"{API_URL}/setWebhook", json={"url": webhook_url})
-    
     port = int(os.environ.get("PORT", 5000))
+    logging.info(f"Starting bot on port {port}")
     app.run(host="0.0.0.0", port=port)
