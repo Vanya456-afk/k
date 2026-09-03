@@ -1,14 +1,19 @@
 import os
 import random
+import json
 import logging
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Updater, CommandHandler, CallbackQueryHandler, CallbackContext
+from flask import Flask, request, jsonify
+import requests
 
 logging.basicConfig(level=logging.INFO)
 
 TOKEN = os.environ.get("BOT_TOKEN")
 if not TOKEN:
     raise ValueError("Не задана переменная BOT_TOKEN")
+
+# ===== НАСТРОЙКИ =====
+API_URL = f"https://api.telegram.org/bot{TOKEN}"
+app = Flask(__name__)
 
 # ===== ВОПРОСЫ =====
 QUESTIONS_MYTH = [
@@ -139,39 +144,117 @@ THEMES = {
     "art": {"name": "Мистецтво", "questions": QUESTIONS_ART, "emoji": "🎨"}
 }
 
+# ===== ХРАНИЛИЩЕ ДАННЫХ =====
 user_data = {}
 
+# ===== ФУНКЦИИ =====
+def send_message(chat_id, text, reply_markup=None):
+    """Отправка сообщения через Telegram API"""
+    payload = {
+        "chat_id": chat_id,
+        "text": text,
+        "parse_mode": "HTML"
+    }
+    if reply_markup:
+        payload["reply_markup"] = json.dumps(reply_markup)
+    
+    response = requests.post(f"{API_URL}/sendMessage", json=payload)
+    return response.json()
+
+def edit_message(chat_id, message_id, text, reply_markup=None):
+    """Редактирование сообщения"""
+    payload = {
+        "chat_id": chat_id,
+        "message_id": message_id,
+        "text": text,
+        "parse_mode": "HTML"
+    }
+    if reply_markup:
+        payload["reply_markup"] = json.dumps(reply_markup)
+    
+    response = requests.post(f"{API_URL}/editMessageText", json=payload)
+    return response.json()
+
 def get_theme_keyboard():
-    keyboard = [
-        [InlineKeyboardButton("🏛️ Міфи", callback_data="theme_myth")],
-        [InlineKeyboardButton("🎨 Мистецтво", callback_data="theme_art")]
-    ]
-    return InlineKeyboardMarkup(keyboard)
+    """Клавиатура выбора темы"""
+    return {
+        "inline_keyboard": [
+            [{"text": "🏛️ Міфи", "callback_data": "theme_myth"}],
+            [{"text": "🎨 Мистецтво", "callback_data": "theme_art"}]
+        ]
+    }
 
 def get_options_keyboard(q_index, theme):
+    """Клавиатура с вариантами ответа"""
     q_list = THEMES[theme]["questions"]
     keyboard = []
     for i, opt in enumerate(q_list[q_index]["options"]):
-        keyboard.append([InlineKeyboardButton(opt, callback_data=f"ans_{theme}_{q_index}_{i}")])
-    return InlineKeyboardMarkup(keyboard)
+        keyboard.append([{"text": opt, "callback_data": f"ans_{theme}_{q_index}_{i}"}])
+    return {"inline_keyboard": keyboard}
 
-def start(update: Update, context: CallbackContext):
-    user_id = update.effective_user.id
+# ===== ОБРАБОТЧИКИ =====
+def start(chat_id):
+    """Обработчик команды /start"""
+    user_id = chat_id
     user_data[user_id] = {}
-    update.message.reply_text(
-        "👋 Привіт! Це тест-бот за підручником 6 класу.\n"
-        "Оберіть тему, з якої хочете пройти тест:",
-        reply_markup=get_theme_keyboard()
+    send_message(
+        chat_id,
+        "👋 Привіт! Це тест-бот за підручником 6 класу.\nОберіть тему, з якої хочете пройти тест:",
+        get_theme_keyboard()
     )
 
-def button_callback(update: Update, context: CallbackContext):
-    query = update.callback_query
-    query.answer()
-    user_id = query.from_user.id
-    data = query.data
+def send_question(chat_id, user_id):
+    """Отправка вопроса"""
+    user = user_data.get(user_id)
+    if not user:
+        send_message(chat_id, "Будь ласка, натисніть /start, щоб почати заново.")
+        return
 
-    if data.startswith("theme_"):
-        theme = data.split("_")[1]
+    q_index = user["current_q"]
+    total = user["total"]
+    if q_index >= total:
+        show_results(chat_id, user_id)
+        return
+
+    q = user["questions"][q_index]
+    theme = user["theme"]
+    text = (f"📌 <b>Питання {q_index+1} з {total}</b>\n"
+            f"{q['question']}\n\n"
+            f"Оберіть відповідь:")
+    
+    send_message(chat_id, text, get_options_keyboard(q_index, theme))
+
+def show_results(chat_id, user_id):
+    """Показ результатов"""
+    user = user_data.get(user_id)
+    if not user:
+        return
+
+    total = user["total"]
+    score = user["score"]
+    wrong = user["wrong"]
+
+    text = f"🏁 <b>Тест завершено!</b>\n\n🔹 Набрано балів: <b>{score} з {total}</b>\n"
+
+    if wrong:
+        text += f"🔹 Кількість помилок: <b>{len(wrong)}</b>\n\n📖 <b>Розбір помилок:</b>\n"
+        for idx in wrong:
+            q = user["questions"][idx]
+            correct_opt = q['options'][q['correct']]
+            text += f"• <b>Питання {idx+1}:</b> {q['question']}\n"
+            text += f"  ✅ Правильна відповідь: {correct_opt}\n\n"
+    else:
+        text += "🎉 <b>Вітаю! Жодної помилки! Ви чудово знаєте тему!</b>"
+
+    send_message(chat_id, text)
+    send_message(chat_id, "Щоб пройти інший тест, натисніть /start")
+
+def handle_callback(chat_id, message_id, callback_data):
+    """Обработчик нажатий на кнопки"""
+    user_id = chat_id
+    
+    if callback_data.startswith("theme_"):
+        theme = callback_data.split("_")[1]
         theme_info = THEMES[theme]
         questions = theme_info["questions"].copy()
         random.shuffle(questions)
@@ -185,21 +268,23 @@ def button_callback(update: Update, context: CallbackContext):
             "total": len(questions)
         }
 
-        query.edit_message_text(
-            f"{theme_info['emoji']} Розпочинаємо тест {theme_info['name']}!\n"
+        edit_message(
+            chat_id,
+            message_id,
+            f"{theme_info['emoji']} <b>Розпочинаємо тест {theme_info['name']}!</b>\n"
             f"Всього запитань: {len(questions)}.\n\n"
             "Готові? Відповідайте на кожне питання, обираючи варіант."
         )
-        send_question(query.message, user_id, context)
+        send_question(chat_id, user_id)
 
-    elif data.startswith("ans_"):
-        parts = data.split("_")
+    elif callback_data.startswith("ans_"):
+        parts = callback_data.split("_")
         theme = parts[1]
         q_index = int(parts[2])
         chosen = int(parts[3])
         user = user_data.get(user_id)
         if not user:
-            query.message.reply_text("Почніть тест заново через /start")
+            send_message(chat_id, "Почніть тест заново через /start")
             return
 
         q = user["questions"][q_index]
@@ -207,69 +292,55 @@ def button_callback(update: Update, context: CallbackContext):
 
         if chosen == correct:
             user["score"] += 1
-            reply = "✅ Правильно!"
+            reply = "✅ <b>Правильно!</b>"
         else:
             user["wrong"].append(q_index)
-            reply = f"❌ Неправильно.\nПравильна відповідь: {q['options'][correct]}"
+            reply = f"❌ <b>Неправильно.</b>\nПравильна відповідь: <b>{q['options'][correct]}</b>"
 
-        query.message.reply_text(reply)
+        send_message(chat_id, reply, parse_mode="HTML")
 
         user["current_q"] += 1
-        send_question(query.message, user_id, context)
+        send_question(chat_id, user_id)
 
-def send_question(message, user_id, context):
-    user = user_data.get(user_id)
-    if not user:
-        message.reply_text("Будь ласка, натисніть /start, щоб почати заново.")
-        return
+# ===== WEBHOOK =====
+@app.route("/webhook", methods=["POST"])
+def webhook():
+    """Обработка входящих обновлений от Telegram"""
+    data = request.get_json()
+    
+    if "message" in data:
+        msg = data["message"]
+        chat_id = msg["chat"]["id"]
+        
+        if "text" in msg:
+            text = msg["text"]
+            if text == "/start":
+                start(chat_id)
+    
+    elif "callback_query" in data:
+        callback = data["callback_query"]
+        chat_id = callback["message"]["chat"]["id"]
+        message_id = callback["message"]["message_id"]
+        callback_data = callback["data"]
+        
+        # Отвечаем на callback query
+        requests.post(f"{API_URL}/answerCallbackQuery", json={
+            "callback_query_id": callback["id"]
+        })
+        
+        handle_callback(chat_id, message_id, callback_data)
+    
+    return jsonify({"ok": True})
 
-    q_index = user["current_q"]
-    total = user["total"]
-    if q_index >= total:
-        show_results(message, user_id)
-        return
+@app.route("/", methods=["GET"])
+def index():
+    return "Bot is running!"
 
-    q = user["questions"][q_index]
-    theme = user["theme"]
-    text = (f"📌 Питання {q_index+1} з {total}\n"
-            f"{q['question']}\n\n"
-            f"Оберіть відповідь:")
-    message.reply_text(text, reply_markup=get_options_keyboard(q_index, theme))
-
-def show_results(message, user_id):
-    user = user_data.get(user_id)
-    if not user:
-        return
-
-    total = user["total"]
-    score = user["score"]
-    wrong = user["wrong"]
-
-    text = f"🏁 Тест завершено!\n\n🔹 Набрано балів: {score} з {total}\n"
-
-    if wrong:
-        text += f"🔹 Кількість помилок: {len(wrong)}\n\n📖 Розбір помилок:\n"
-        for idx in wrong:
-            q = user["questions"][idx]
-            correct_opt = q['options'][q['correct']]
-            text += f"• Питання {idx+1}: {q['question']}\n"
-            text += f"  ✅ Правильна відповідь: {correct_opt}\n\n"
-    else:
-        text += "🎉 Вітаю! Жодної помилки! Ви чудово знаєте тему!"
-
-    message.reply_text(text)
-    message.reply_text("Щоб пройти інший тест, натисніть /start")
-
-def main():
-    updater = Updater(TOKEN, use_context=True)
-    dp = updater.dispatcher
-
-    dp.add_handler(CommandHandler("start", start))
-    dp.add_handler(CallbackQueryHandler(button_callback))
-
-    print("🚀 Бот запускается...")
-    updater.start_polling()
-    updater.idle()
-
+# ===== ЗАПУСК =====
 if __name__ == "__main__":
-    main()
+    # Устанавливаем вебхук при запуске
+    webhook_url = os.environ.get("WEBHOOK_URL", "http://localhost:5000/webhook")
+    requests.post(f"{API_URL}/setWebhook", json={"url": webhook_url})
+    
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
