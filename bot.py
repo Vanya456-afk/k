@@ -2,7 +2,7 @@ import os
 import random
 import logging
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram.ext import Updater, CommandHandler, CallbackQueryHandler, CallbackContext
 
 logging.basicConfig(level=logging.INFO)
 
@@ -155,18 +155,18 @@ def get_options_keyboard(q_index, theme):
         keyboard.append([InlineKeyboardButton(opt, callback_data=f"ans_{theme}_{q_index}_{i}")])
     return InlineKeyboardMarkup(keyboard)
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def start(update: Update, context: CallbackContext):
     user_id = update.effective_user.id
     user_data[user_id] = {}
-    await update.message.reply_text(
+    update.message.reply_text(
         "👋 Привіт! Це тест-бот за підручником 6 класу.\n"
         "Оберіть тему, з якої хочете пройти тест:",
         reply_markup=get_theme_keyboard()
     )
 
-async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def button_callback(update: Update, context: CallbackContext):
     query = update.callback_query
-    await query.answer()
+    query.answer()
     user_id = query.from_user.id
     data = query.data
 
@@ -185,13 +185,12 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "total": len(questions)
         }
 
-        await query.edit_message_text(
-            f"{theme_info['emoji']} Розпочинаємо тест **{theme_info['name']}**!\n"
+        query.edit_message_text(
+            f"{theme_info['emoji']} Розпочинаємо тест {theme_info['name']}!\n"
             f"Всього запитань: {len(questions)}.\n\n"
-            "Готові? Відповідайте на кожне питання, обираючи варіант.",
-            parse_mode="MarkdownV2"
+            "Готові? Відповідайте на кожне питання, обираючи варіант."
         )
-        await send_question(query.message, user_id)
+        send_question(query.message, user_id, context)
 
     elif data.startswith("ans_"):
         parts = data.split("_")
@@ -200,7 +199,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         chosen = int(parts[3])
         user = user_data.get(user_id)
         if not user:
-            await query.message.reply_text("Почніть тест заново через /start")
+            query.message.reply_text("Почніть тест заново через /start")
             return
 
         q = user["questions"][q_index]
@@ -208,36 +207,36 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         if chosen == correct:
             user["score"] += 1
-            reply = "✅ **Правильно!**"
+            reply = "✅ Правильно!"
         else:
             user["wrong"].append(q_index)
-            reply = f"❌ **Неправильно.**\nПравильна відповідь: **{q['options'][correct]}**"
+            reply = f"❌ Неправильно.\nПравильна відповідь: {q['options'][correct]}"
 
-        await query.message.reply_text(reply, parse_mode="MarkdownV2")
+        query.message.reply_text(reply)
 
         user["current_q"] += 1
-        await send_question(query.message, user_id)
+        send_question(query.message, user_id, context)
 
-async def send_question(message, user_id):
+def send_question(message, user_id, context):
     user = user_data.get(user_id)
     if not user:
-        await message.reply_text("Будь ласка, натисніть /start, щоб почати заново.")
+        message.reply_text("Будь ласка, натисніть /start, щоб почати заново.")
         return
 
     q_index = user["current_q"]
     total = user["total"]
     if q_index >= total:
-        await show_results(message, user_id)
+        show_results(message, user_id)
         return
 
     q = user["questions"][q_index]
     theme = user["theme"]
-    text = (f"📌 **Питання {q_index+1} з {total}**\n"
+    text = (f"📌 Питання {q_index+1} з {total}\n"
             f"{q['question']}\n\n"
             f"Оберіть відповідь:")
-    await message.reply_text(text, parse_mode="MarkdownV2", reply_markup=get_options_keyboard(q_index, theme))
+    message.reply_text(text, reply_markup=get_options_keyboard(q_index, theme))
 
-async def show_results(message, user_id):
+def show_results(message, user_id):
     user = user_data.get(user_id)
     if not user:
         return
@@ -246,29 +245,31 @@ async def show_results(message, user_id):
     score = user["score"]
     wrong = user["wrong"]
 
-    text = f"🏁 **Тест завершено\!**\n\n🔹 Набрано балів: **{score} з {total}**\n"
+    text = f"🏁 Тест завершено!\n\n🔹 Набрано балів: {score} з {total}\n"
 
     if wrong:
-        text += f"🔹 Кількість помилок: **{len(wrong)}**\n\n📖 **Розбір помилок:**\n"
+        text += f"🔹 Кількість помилок: {len(wrong)}\n\n📖 Розбір помилок:\n"
         for idx in wrong:
             q = user["questions"][idx]
             correct_opt = q['options'][q['correct']]
-            # Экранируем спецсимволы для MarkdownV2
-            q_text = q['question'].replace('.', '\.').replace('-', '\-').replace(')', '\)').replace('(', '\(')
-            text += f"• **Питання {idx+1}:** {q_text}\n  ✅ Правильна відповідь: {correct_opt}\n\n"
+            text += f"• Питання {idx+1}: {q['question']}\n"
+            text += f"  ✅ Правильна відповідь: {correct_opt}\n\n"
     else:
-        text += "🎉 **Вітаю\! Жодної помилки\! Ви чудово знаєте тему\!**"
+        text += "🎉 Вітаю! Жодної помилки! Ви чудово знаєте тему!"
 
-    await message.reply_text(text, parse_mode="MarkdownV2")
-    await message.reply_text("Щоб пройти інший тест, натисніть /start")
+    message.reply_text(text)
+    message.reply_text("Щоб пройти інший тест, натисніть /start")
 
 def main():
-    application = Application.builder().token(TOKEN).build()
+    updater = Updater(TOKEN, use_context=True)
+    dp = updater.dispatcher
 
-    application.add_handler(CommandHandler("start", start))
-    application.add_handler(CallbackQueryHandler(button_callback))
+    dp.add_handler(CommandHandler("start", start))
+    dp.add_handler(CallbackQueryHandler(button_callback))
 
-    application.run_polling()
+    print("🚀 Бот запускается...")
+    updater.start_polling()
+    updater.idle()
 
 if __name__ == "__main__":
     main()
