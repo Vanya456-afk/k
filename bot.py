@@ -16,7 +16,7 @@ if not TOKEN:
 API_URL = f"https://api.telegram.org/bot{TOKEN}"
 app = Flask(__name__)
 
-# ===== ВОПРОСЫ ДЛЯ ТЕСТА "МІФИ" (10 вопросов) =====
+# ===== ВОПРОСЫ ДЛЯ ТЕСТА "МІФИ" =====
 QUESTIONS_MYTH = [
     {
         "question": "Що означає слово «міф» у перекладі з грецької?",
@@ -85,7 +85,7 @@ QUESTIONS_MYTH = [
     }
 ]
 
-# ===== ВОПРОСЫ ДЛЯ ТЕСТА "МИСТЕЦТВО" (10 вопросов) =====
+# ===== ВОПРОСЫ ДЛЯ ТЕСТА "МИСТЕЦТВО" =====
 QUESTIONS_ART = [
     {
         "question": "Що дарує людям мистецтво, творчо відображаючи життя?",
@@ -189,19 +189,6 @@ QUESTIONS_ART = [
     }
 ]
 
-THEMES = {
-    "myth": {
-        "name": "Міфи",
-        "questions": QUESTIONS_MYTH,
-        "emoji": "🏛️"
-    },
-    "art": {
-        "name": "Мистецтво",
-        "questions": QUESTIONS_ART,
-        "emoji": "🎨"
-    }
-}
-
 # ===== ХРАНИЛИЩЕ ДАННЫХ =====
 user_data = {}
 
@@ -237,9 +224,18 @@ def get_theme_keyboard():
     }
 
 def get_options_keyboard(q_index, theme):
-    q_list = THEMES[theme]["questions"]
+    """Создает клавиатуру с вариантами ответов для конкретного вопроса"""
+    # Выбираем правильный список вопросов в зависимости от темы
+    if theme == "myth":
+        q_list = QUESTIONS_MYTH
+    else:
+        q_list = QUESTIONS_ART
+    
+    # Получаем варианты ответов для конкретного вопроса
+    options = q_list[q_index]["options"]
+    
     keyboard = []
-    for i, opt in enumerate(q_list[q_index]["options"]):
+    for i, opt in enumerate(options):
         keyboard.append([{"text": opt, "callback_data": f"ans_{theme}_{q_index}_{i}"}])
     return {"inline_keyboard": keyboard}
 
@@ -265,8 +261,13 @@ def send_question(chat_id, user_id):
         show_results(chat_id, user_id)
         return
 
-    q = user["questions"][q_index]
+    # Получаем вопрос из правильного списка
     theme = user["theme"]
+    if theme == "myth":
+        q = QUESTIONS_MYTH[q_index]
+    else:
+        q = QUESTIONS_ART[q_index]
+    
     text = (f"📌 <b>Питання {q_index+1} з {total}</b>\n"
             f"{q['question']}\n\n"
             f"Оберіть відповідь:")
@@ -281,13 +282,17 @@ def show_results(chat_id, user_id):
     total = user["total"]
     score = user["score"]
     wrong = user["wrong"]
+    theme = user["theme"]
 
     text = f"🏁 <b>Тест завершено!</b>\n\n🔹 Набрано балів: <b>{score} з {total}</b>\n"
 
     if wrong:
         text += f"🔹 Кількість помилок: <b>{len(wrong)}</b>\n\n📖 <b>Розбір помилок:</b>\n"
         for idx in wrong:
-            q = user["questions"][idx]
+            if theme == "myth":
+                q = QUESTIONS_MYTH[idx]
+            else:
+                q = QUESTIONS_ART[idx]
             correct_opt = q['options'][q['correct']]
             text += f"• <b>Питання {idx+1}:</b> {q['question']}\n"
             text += f"  ✅ Правильна відповідь: {correct_opt}\n\n"
@@ -302,8 +307,17 @@ def handle_callback(chat_id, message_id, callback_data):
     
     if callback_data.startswith("theme_"):
         theme = callback_data.split("_")[1]
-        theme_info = THEMES[theme]
-        questions = theme_info["questions"].copy()
+        
+        # Выбираем правильный список вопросов
+        if theme == "myth":
+            questions = QUESTIONS_MYTH.copy()
+            theme_name = "Міфи"
+            emoji = "🏛️"
+        else:
+            questions = QUESTIONS_ART.copy()
+            theme_name = "Мистецтво"
+            emoji = "🎨"
+        
         random.shuffle(questions)
 
         user_data[user_id] = {
@@ -318,7 +332,7 @@ def handle_callback(chat_id, message_id, callback_data):
         edit_message(
             chat_id,
             message_id,
-            f"{theme_info['emoji']} <b>Розпочинаємо тест {theme_info['name']}!</b>\n"
+            f"{emoji} <b>Розпочинаємо тест {theme_name}!</b>\n"
             f"Всього запитань: {len(questions)}.\n\n"
             "Готові? Відповідайте на кожне питання, обираючи варіант."
         )
@@ -334,7 +348,12 @@ def handle_callback(chat_id, message_id, callback_data):
             send_message(chat_id, "Почніть тест заново через /start")
             return
 
-        q = user["questions"][q_index]
+        # Получаем правильный ответ из правильного списка
+        if theme == "myth":
+            q = QUESTIONS_MYTH[q_index]
+        else:
+            q = QUESTIONS_ART[q_index]
+        
         correct = q["correct"]
 
         if chosen == correct:
@@ -356,9 +375,10 @@ def handle_text(chat_id, text):
     if text_lower in ["мистецтво", "мустецтво", "искусство", "art"]:
         user_id = chat_id
         theme = "art"
-        theme_info = THEMES[theme]
-        questions = theme_info["questions"].copy()
+        questions = QUESTIONS_ART.copy()
         random.shuffle(questions)
+        theme_name = "Мистецтво"
+        emoji = "🎨"
 
         user_data[user_id] = {
             "theme": theme,
@@ -371,7 +391,7 @@ def handle_text(chat_id, text):
 
         send_message(
             chat_id,
-            f"{theme_info['emoji']} <b>Розпочинаємо тест {theme_info['name']}!</b>\n"
+            f"{emoji} <b>Розпочинаємо тест {theme_name}!</b>\n"
             f"Всього запитань: {len(questions)}.\n\n"
             "Готові? Відповідайте на кожне питання, обираючи варіант."
         )
@@ -381,9 +401,10 @@ def handle_text(chat_id, text):
     elif text_lower in ["міфи", "мифы", "myth"]:
         user_id = chat_id
         theme = "myth"
-        theme_info = THEMES[theme]
-        questions = theme_info["questions"].copy()
+        questions = QUESTIONS_MYTH.copy()
         random.shuffle(questions)
+        theme_name = "Міфи"
+        emoji = "🏛️"
 
         user_data[user_id] = {
             "theme": theme,
@@ -396,7 +417,7 @@ def handle_text(chat_id, text):
 
         send_message(
             chat_id,
-            f"{theme_info['emoji']} <b>Розпочинаємо тест {theme_info['name']}!</b>\n"
+            f"{emoji} <b>Розпочинаємо тест {theme_name}!</b>\n"
             f"Всього запитань: {len(questions)}.\n\n"
             "Готові? Відповідайте на кожне питання, обираючи варіант."
         )
