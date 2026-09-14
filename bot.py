@@ -189,6 +189,110 @@ QUESTIONS_ART = [
     }
 ]
 
+# ===== ВОПРОСЫ ДЛЯ ТЕСТА "МІФИ ПРО ПРОМЕТЕЯ" =====
+QUESTIONS_PROMETHEUS = [
+    {
+        "question": "Хто такий Прометей у давньогрецькій міфології?",
+        "options": [
+            "А) Бог війни",
+            "Б) Титан, захисник людського роду",
+            "В) Бог моря",
+            "Г) Цар богів"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Хто був батьком Прометея?",
+        "options": [
+            "А) Зевс",
+            "Б) Кронос",
+            "В) Япет",
+            "Г) Гефест"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Що зробив Прометей для людей, за що був покараний?",
+        "options": [
+            "А) Побудував храм",
+            "Б) Викрав вогонь і подарував людям",
+            "В) Навчив людей воювати",
+            "Г) Створив богів"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Хто прикував Прометея до скелі?",
+        "options": [
+            "А) Зевс",
+            "Б) Гефест",
+            "В) Гермес",
+            "Г) Арес"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Який птах щодня прилітав клювати печінку Прометея?",
+        "options": [
+            "А) Орел",
+            "Б) Яструб",
+            "В) Ворон",
+            "Г) Сокіл"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Хто звільнив Прометея?",
+        "options": [
+            "А) Зевс",
+            "Б) Геракл",
+            "В) Гермес",
+            "Г) Афіна"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Як Геракл звільнив Прометея?",
+        "options": [
+            "А) Попросив Зевса",
+            "Б) Розбив кайдани і вбив орла",
+            "В) Обманув Гефеста",
+            "Г) Викрав ключі"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Що Прометей дав людям, крім вогню?",
+        "options": [
+            "А) Зброю",
+            "Б) Знання, ремесла, мистецтва",
+            "В) Гроші",
+            "Г) Землю"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Хто був дружиною Прометея?",
+        "options": [
+            "А) Гея",
+            "Б) Пандора",
+            "В) Клімена",
+            "Г) Афіна"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Як довго Прометей був прикутий до скелі?",
+        "options": [
+            "А) 100 років",
+            "Б) 1000 років",
+            "В) Багато віків",
+            "Г) 10 років"
+        ],
+        "correct": 2
+    }
+]
+
 # ===== ХРАНИЛИЩЕ ДАННЫХ =====
 user_data = {}
 
@@ -230,6 +334,7 @@ def get_theme_keyboard():
         "inline_keyboard": [
             [{"text": "🏛️ Міфи", "callback_data": "theme_myth"}],
             [{"text": "🎨 Мистецтво", "callback_data": "theme_art"}],
+            [{"text": "🔥 Міфи про Прометея", "callback_data": "theme_prometheus"}],
             [{"text": "🔙 Назад до предметів", "callback_data": "back_to_subjects"}]
         ]
     }
@@ -237,8 +342,10 @@ def get_theme_keyboard():
 def get_options_keyboard(q_index, theme):
     if theme == "myth":
         q_list = QUESTIONS_MYTH
-    else:
+    elif theme == "art":
         q_list = QUESTIONS_ART
+    else:
+        q_list = QUESTIONS_PROMETHEUS
     
     options = q_list[q_index]["options"]
     keyboard = []
@@ -301,10 +408,14 @@ def start_test(chat_id, theme):
         questions = QUESTIONS_MYTH.copy()
         theme_name = "Міфи"
         emoji = "🏛️"
-    else:
+    elif theme == "art":
         questions = QUESTIONS_ART.copy()
         theme_name = "Мистецтво"
         emoji = "🎨"
+    else:
+        questions = QUESTIONS_PROMETHEUS.copy()
+        theme_name = "Міфи про Прометея"
+        emoji = "🔥"
     
     random.shuffle(questions)
 
@@ -337,8 +448,10 @@ def send_question(chat_id, user_id):
     theme = user["theme"]
     if theme == "myth":
         q = QUESTIONS_MYTH[q_index]
-    else:
+    elif theme == "art":
         q = QUESTIONS_ART[q_index]
+    else:
+        q = QUESTIONS_PROMETHEUS[q_index]
     
     text = (f"📌 <b>Питання {q_index+1} з {total}</b>\n"
             f"{q['question']}\n\n"
@@ -363,8 +476,10 @@ def show_results(chat_id, user_id):
         for idx in wrong:
             if theme == "myth":
                 q = QUESTIONS_MYTH[idx]
-            else:
+            elif theme == "art":
                 q = QUESTIONS_ART[idx]
+            else:
+                q = QUESTIONS_PROMETHEUS[idx]
             correct_opt = q['options'][q['correct']]
             text += f"• <b>Питання {idx+1}:</b> {q['question']}\n"
             text += f"  ✅ Правильна відповідь: {correct_opt}\n\n"
@@ -411,8 +526,10 @@ def handle_callback(chat_id, message_id, callback_data):
 
         if theme == "myth":
             q = QUESTIONS_MYTH[q_index]
-        else:
+        elif theme == "art":
             q = QUESTIONS_ART[q_index]
+        else:
+            q = QUESTIONS_PROMETHEUS[q_index]
         
         correct = q["correct"]
 
@@ -437,19 +554,16 @@ def handle_text(chat_id, text):
 
 # ===== ПИНГ 24/7 =====
 def keep_alive():
-    """Каждые 5 минут пингуем себя, чтобы Render не засыпал"""
-    time.sleep(60)  # Даём серверу запуститься
+    time.sleep(60)
     while True:
         try:
-            # Пингуем свой сервер
             url = os.environ.get("RENDER_EXTERNAL_URL", "http://localhost:5000")
             response = requests.get(f"{url}/ping", timeout=10)
             logging.info(f"Ping 24/7: {response.status_code}")
         except Exception as e:
             logging.error(f"Ping error: {e}")
         
-        # Спим 5 минут
-        time.sleep(300)  # 5 минут
+        time.sleep(300)
 
 # ===== ПОЛЛИНГ =====
 last_update_id = 0
@@ -513,7 +627,6 @@ def index():
 
 @app.route("/ping", methods=["GET"])
 def ping():
-    """Эндпоинт для пинга"""
     return "Pong!", 200
 
 @app.route("/health", methods=["GET"])
@@ -522,15 +635,12 @@ def health():
 
 # ===== ЗАПУСК =====
 if __name__ == "__main__":
-    # Запускаем пинг 24/7 в отдельном потоке
     ping_thread = threading.Thread(target=keep_alive, daemon=True)
     ping_thread.start()
     
-    # Запускаем поллинг в отдельном потоке
     poll_thread = threading.Thread(target=poll_updates, daemon=True)
     poll_thread.start()
     
-    # Запускаем Flask для Render
     port = int(os.environ.get("PORT", 5000))
     logging.info(f"Starting Flask on port {port}")
     app.run(host="0.0.0.0", port=port)
