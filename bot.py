@@ -16,6 +16,30 @@ if not TOKEN:
 API_URL = f"https://api.telegram.org/bot{TOKEN}"
 app = Flask(__name__)
 
+# ===== ФАЙЛ ДЛЯ СОХРАНЕНИЯ ДАННЫХ =====
+DATA_FILE = "users_data.json"
+
+# ===== ХРАНИЛИЩЕ ПОЛЬЗОВАТЕЛЕЙ =====
+users_db = {}  # {user_id: {"first_name": "...", "last_name": "...", "best_score": 12, "total_tests": 5}}
+
+def load_data():
+    global users_db
+    try:
+        if os.path.exists(DATA_FILE):
+            with open(DATA_FILE, "r", encoding="utf-8") as f:
+                users_db = json.load(f)
+            logging.info(f"Loaded {len(users_db)} users from file")
+    except Exception as e:
+        logging.error(f"Error loading data: {e}")
+        users_db = {}
+
+def save_data():
+    try:
+        with open(DATA_FILE, "w", encoding="utf-8") as f:
+            json.dump(users_db, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logging.error(f"Error saving data: {e}")
+
 # ===== ВОПРОСЫ ДЛЯ ТЕСТА "МІФИ" =====
 QUESTIONS_MYTH = [
     {
@@ -89,12 +113,7 @@ QUESTIONS_MYTH = [
 QUESTIONS_ART = [
     {
         "question": "Що дарує людям мистецтво, творчо відображаючи життя?",
-        "options": [
-            "А) Практичну користь",
-            "Б) Естетичне задоволення",
-            "В) Наукові знання",
-            "Г) Матеріальні блага"
-        ],
+        "options": ["А) Практичну користь", "Б) Естетичне задоволення", "В) Наукові знання", "Г) Матеріальні блага"],
         "correct": 1
     },
     {
@@ -212,12 +231,7 @@ QUESTIONS_PROMETHEUS = [
 QUESTIONS_RITUAL = [
     {
         "question": "Що таке русальні пісні?",
-        "options": [
-            "А) Обрядові пісні, які виконували під час русального тижня",
-            "Б) Пісні про врожай",
-            "В) Колискові пісні",
-            "Г) Веснянки"
-        ],
+        "options": ["А) Обрядові пісні, які виконували під час русального тижня", "Б) Пісні про врожай", "В) Колискові пісні", "Г) Веснянки"],
         "correct": 0
     },
     {
@@ -232,12 +246,7 @@ QUESTIONS_RITUAL = [
     },
     {
         "question": "Що таке купальські пісні?",
-        "options": [
-            "А) Обрядові пісні, які виконували під час свята Купала",
-            "Б) Пісні про зиму",
-            "В) Колискові пісні",
-            "Г) Веснянки"
-        ],
+        "options": ["А) Обрядові пісні, які виконували під час свята Купала", "Б) Пісні про зиму", "В) Колискові пісні", "Г) Веснянки"],
         "correct": 0
     },
     {
@@ -252,32 +261,17 @@ QUESTIONS_RITUAL = [
     },
     {
         "question": "Що таке жниварські пісні?",
-        "options": [
-            "А) Пісні про врожай",
-            "Б) Обрядові пісні, які виконували під час жнив",
-            "В) Колискові пісні",
-            "Г) Веснянки"
-        ],
+        "options": ["А) Пісні про врожай", "Б) Обрядові пісні, які виконували під час жнив", "В) Колискові пісні", "Г) Веснянки"],
         "correct": 1
     },
     {
         "question": "Що таке колядки?",
-        "options": [
-            "А) Пісні про врожай",
-            "Б) Обрядові пісні, які виконували на Різдво",
-            "В) Колискові пісні",
-            "Г) Веснянки"
-        ],
+        "options": ["А) Пісні про врожай", "Б) Обрядові пісні, які виконували на Різдво", "В) Колискові пісні", "Г) Веснянки"],
         "correct": 1
     },
     {
         "question": "Що таке щедрівки?",
-        "options": [
-            "А) Пісні про врожай",
-            "Б) Обрядові пісні, які виконували на Щедрий вечір",
-            "В) Колискові пісні",
-            "Г) Веснянки"
-        ],
+        "options": ["А) Пісні про врожай", "Б) Обрядові пісні, які виконували на Щедрий вечір", "В) Колискові пісні", "Г) Веснянки"],
         "correct": 1
     },
     {
@@ -287,12 +281,7 @@ QUESTIONS_RITUAL = [
     },
     {
         "question": "Що таке веснянки?",
-        "options": [
-            "А) Пісні про врожай",
-            "Б) Обрядові пісні, які закликають весну",
-            "В) Колискові пісні",
-            "Г) Купальські пісні"
-        ],
+        "options": ["А) Пісні про врожай", "Б) Обрядові пісні, які закликають весну", "В) Колискові пісні", "Г) Купальські пісні"],
         "correct": 1
     },
     {
@@ -312,12 +301,7 @@ QUESTIONS_RITUAL = [
     },
     {
         "question": "Чому люди боялися русалок?",
-        "options": [
-            "А) Вони могли зачарувати співом",
-            "Б) Вони могли залоскотати",
-            "В) Вони могли заговорити",
-            "Г) Вони могли вкрасти"
-        ],
+        "options": ["А) Вони могли зачарувати співом", "Б) Вони могли залоскотати", "В) Вони могли заговорити", "Г) Вони могли вкрасти"],
         "correct": 1
     },
     {
@@ -347,22 +331,12 @@ QUESTIONS_RITUAL = [
     },
     {
         "question": "Колядки — це:",
-        "options": [
-            "А) Пісні про врожай",
-            "Б) Величні пісні, які виконують із нагоди Різдва",
-            "В) Колискові пісні",
-            "Г) Веснянки"
-        ],
+        "options": ["А) Пісні про врожай", "Б) Величні пісні, які виконують із нагоди Різдва", "В) Колискові пісні", "Г) Веснянки"],
         "correct": 1
     },
     {
         "question": "Щедрівки — це:",
-        "options": [
-            "А) Пісні про врожай",
-            "Б) Старовинні обрядові величні пісні, які виконують на Щедрий вечір",
-            "В) Колискові пісні",
-            "Г) Веснянки"
-        ],
+        "options": ["А) Пісні про врожай", "Б) Старовинні обрядові величні пісні, які виконують на Щедрий вечір", "В) Колискові пісні", "Г) Веснянки"],
         "correct": 1
     },
     {
@@ -372,12 +346,7 @@ QUESTIONS_RITUAL = [
     },
     {
         "question": "Веснянки — це:",
-        "options": [
-            "А) Пісні про врожай",
-            "Б) Календарно-обрядові пісні весняного циклу",
-            "В) Колискові пісні",
-            "Г) Купальські пісні"
-        ],
+        "options": ["А) Пісні про врожай", "Б) Календарно-обрядові пісні весняного циклу", "В) Колискові пісні", "Г) Купальські пісні"],
         "correct": 1
     },
     {
@@ -387,12 +356,7 @@ QUESTIONS_RITUAL = [
     },
     {
         "question": "«Кривий танець» — це:",
-        "options": [
-            "А) Пісня про врожай",
-            "Б) Символ пробудження життєвої енергії",
-            "В) Колискова пісня",
-            "Г) Купальська пісня"
-        ],
+        "options": ["А) Пісня про врожай", "Б) Символ пробудження життєвої енергії", "В) Колискова пісня", "Г) Купальська пісня"],
         "correct": 1
     },
     {
@@ -407,27 +371,17 @@ QUESTIONS_RITUAL = [
     },
     {
         "question": "У колискових піснях багато:",
-        "options": [
-            "А) Ніжних слів і пестливих звертань",
-            "Б) Гучних вигуків",
-            "В) Сумних мотивів",
-            "Г) Жартів"
-        ],
+        "options": ["А) Ніжних слів і пестливих звертань", "Б) Гучних вигуків", "В) Сумних мотивів", "Г) Жартів"],
         "correct": 0
     },
     {
         "question": "Героями колискових пісень є:",
-        "options": [
-            "А) Тварини, рослини, чарівні істоти",
-            "Б) Боги",
-            "В) Царі",
-            "Г) Воїни"
-        ],
+        "options": ["А) Тварини, рослини, чарівні істоти", "Б) Боги", "В) Царі", "Г) Воїни"],
         "correct": 0
     }
 ]
 
-# ===== ХРАНИЛИЩЕ ДАННЫХ =====
+# ===== ХРАНИЛИЩЕ ДАННЫХ СЕССИЙ =====
 user_data = {}
 
 # ===== ФУНКЦИИ =====
@@ -453,13 +407,94 @@ def edit_message(chat_id, message_id, text, reply_markup=None):
         logging.error(f"Error editing message: {e}")
         return None
 
+def get_max_score(theme):
+    """Максимальный балл для каждой темы"""
+    if theme == "myth":
+        return 10
+    elif theme == "art":
+        return 10
+    elif theme == "prometheus":
+        return 10
+    elif theme == "ritual":
+        return 25
+    return 10
+
+def get_top_keyboard():
+    return {
+        "inline_keyboard": [
+            [{"text": "🏆 Показати топ-10", "callback_data": "show_top"}],
+            [{"text": "🏠 На головну", "callback_data": "back_to_subjects"}]
+        ]
+    }
+
+# ===== РЕГИСТРАЦИЯ =====
+def ask_name(chat_id):
+    user_data[chat_id] = {"state": "reg_name"}
+    send_message(
+        chat_id,
+        "👋 <b>Вітаю в боті-помічнику для 6 класу!</b>\n\n"
+        "Перед початком роботи потрібно зареєструватися.\n\n"
+        "📝 <b>Введіть ваше ім'я:</b>"
+    )
+
+def ask_surname(chat_id, first_name):
+    user_data[chat_id]["first_name"] = first_name
+    user_data[chat_id]["state"] = "reg_surname"
+    send_message(
+        chat_id,
+        f"✅ Ім'я: <b>{first_name}</b>\n\n"
+        f"📝 <b>Тепер введіть ваше прізвище:</b>"
+    )
+
+def complete_registration(chat_id, last_name):
+    user_id = str(chat_id)
+    user = user_data.get(chat_id, {})
+    first_name = user.get("first_name", "")
+    
+    # Сохраняем в базу
+    users_db[user_id] = {
+        "first_name": first_name,
+        "last_name": last_name,
+        "best_score": 0,
+        "total_tests": 0
+    }
+    save_data()
+    
+    user_data[chat_id] = {"state": "subjects"}
+    
+    send_message(
+        chat_id,
+        f"🎉 <b>Реєстрація завершена!</b>\n\n"
+        f"👤 {first_name} {last_name}\n\n"
+        f"Тепер оберіть предмет, з якого хочете пройти тест:",
+        get_subject_keyboard()
+    )
+
+# ===== ГЛАВНОЕ МЕНЮ =====
+def start(chat_id):
+    user_id = str(chat_id)
+    
+    # Проверяем, зарегистрирован ли пользователь
+    if user_id in users_db:
+        user = users_db[user_id]
+        user_data[chat_id] = {"state": "subjects"}
+        send_message(
+            chat_id,
+            f"👋 З поверненням, <b>{user['first_name']} {user['last_name']}</b>!\n\n"
+            f"Оберіть предмет, з якого хочете пройти тест:",
+            get_subject_keyboard()
+        )
+    else:
+        ask_name(chat_id)
+
 # ===== КЛАВИАТУРЫ =====
 def get_subject_keyboard():
     return {
         "inline_keyboard": [
             [{"text": "🇺🇦 Українська мова", "callback_data": "sub_ukr_mova"}],
             [{"text": "📚 Українська література", "callback_data": "sub_ukr_lit"}],
-            [{"text": "🌍 Зарубіжна література", "callback_data": "sub_zarlit"}]
+            [{"text": "🌍 Зарубіжна література", "callback_data": "sub_zarlit"}],
+            [{"text": "🏆 Топ-10", "callback_data": "show_top"}]
         ]
     }
 
@@ -505,19 +540,9 @@ def get_back_keyboard():
     }
 
 # ===== ОБРАБОТЧИКИ =====
-def start(chat_id):
-    user_id = chat_id
-    user_data[user_id] = {"state": "subjects"}
-    send_message(
-        chat_id,
-        "👋 Привіт! Я бот-помічник для 6 класу.\n\n"
-        "Оберіть предмет, з якого хочете пройти тест:",
-        get_subject_keyboard()
-    )
-
 def handle_subject(chat_id, subject):
-    user_id = chat_id
-    user_data[user_id] = {"state": "themes", "subject": subject}
+    user_data[chat_id]["subject"] = subject
+    user_data[chat_id]["state"] = "themes"
     
     if subject == "zarlit":
         send_message(
@@ -543,9 +568,8 @@ def handle_subject(chat_id, subject):
         )
 
 def start_test(chat_id, theme):
-    user_id = chat_id
-    user_data[user_id]["theme"] = theme
-    user_data[user_id]["state"] = "testing"
+    user_data[chat_id]["theme"] = theme
+    user_data[chat_id]["state"] = "testing"
     
     if theme == "myth":
         questions = QUESTIONS_MYTH.copy()
@@ -566,11 +590,11 @@ def start_test(chat_id, theme):
     
     random.shuffle(questions)
 
-    user_data[user_id]["questions"] = questions
-    user_data[user_id]["current_q"] = 0
-    user_data[user_id]["score"] = 0
-    user_data[user_id]["wrong"] = []
-    user_data[user_id]["total"] = len(questions)
+    user_data[chat_id]["questions"] = questions
+    user_data[chat_id]["current_q"] = 0
+    user_data[chat_id]["score"] = 0
+    user_data[chat_id]["wrong"] = []
+    user_data[chat_id]["total"] = len(questions)
 
     send_message(
         chat_id,
@@ -578,10 +602,10 @@ def start_test(chat_id, theme):
         f"Всього запитань: {len(questions)}.\n\n"
         "Готові? Відповідайте на кожне питання, обираючи варіант."
     )
-    send_question(chat_id, user_id)
+    send_question(chat_id)
 
-def send_question(chat_id, user_id):
-    user = user_data.get(user_id)
+def send_question(chat_id):
+    user = user_data.get(chat_id)
     if not user:
         send_message(chat_id, "Будь ласка, натисніть /start, щоб почати заново.")
         return
@@ -589,7 +613,7 @@ def send_question(chat_id, user_id):
     q_index = user["current_q"]
     total = user["total"]
     if q_index >= total:
-        show_results(chat_id, user_id)
+        show_results(chat_id)
         return
 
     theme = user["theme"]
@@ -608,8 +632,8 @@ def send_question(chat_id, user_id):
     
     send_message(chat_id, text, get_options_keyboard(q_index, theme))
 
-def show_results(chat_id, user_id):
-    user = user_data.get(user_id)
+def show_results(chat_id):
+    user = user_data.get(chat_id)
     if not user:
         return
 
@@ -617,11 +641,28 @@ def show_results(chat_id, user_id):
     score = user["score"]
     wrong = user["wrong"]
     theme = user["theme"]
+    max_score = get_max_score(theme)
 
-    text = f"🏁 <b>Тест завершено!</b>\n\n🔹 Набрано балів: <b>{score} з {total}</b>\n"
+    # Нормализуем баллы до 12
+    if total > 0:
+        normalized_score = round((score / total) * max_score)
+    else:
+        normalized_score = 0
+
+    # Сохраняем результат в базу
+    user_id = str(chat_id)
+    if user_id in users_db:
+        if normalized_score > users_db[user_id].get("best_score", 0):
+            users_db[user_id]["best_score"] = normalized_score
+        users_db[user_id]["total_tests"] = users_db[user_id].get("total_tests", 0) + 1
+        save_data()
+
+    text = f"🏁 <b>Тест завершено!</b>\n\n"
+    text += f"🔹 Правильних відповідей: <b>{score} з {total}</b>\n"
+    text += f"🔹 Балів: <b>{normalized_score} з {max_score}</b>\n"
 
     if wrong:
-        text += f"🔹 Кількість помилок: <b>{len(wrong)}</b>\n\n📖 <b>Розбір помилок:</b>\n"
+        text += f"\n🔹 Кількість помилок: <b>{len(wrong)}</b>\n\n📖 <b>Розбір помилок:</b>\n"
         for idx in wrong:
             if theme == "myth":
                 q = QUESTIONS_MYTH[idx]
@@ -635,27 +676,58 @@ def show_results(chat_id, user_id):
             text += f"• <b>Питання {idx+1}:</b> {q['question']}\n"
             text += f"  ✅ Правильна відповідь: {correct_opt}\n\n"
     else:
-        text += "🎉 <b>Вітаю! Жодної помилки! Ви чудово знаєте тему!</b>"
+        text += "\n🎉 <b>Вітаю! Жодної помилки! Ви чудово знаєте тему!</b>"
 
     send_message(chat_id, text)
     send_message(
         chat_id,
-        "Щоб пройти інший тест, натисніть /start\n"
-        "Або оберіть інший предмет:",
-        get_subject_keyboard()
+        "🏆 Хочете побачити топ-10 гравців?",
+        get_top_keyboard()
     )
 
+def show_top(chat_id, message_id=None):
+    """Показывает топ-10 игроков"""
+    # Сортируем по лучшему баллу
+    sorted_users = sorted(
+        users_db.items(),
+        key=lambda x: x[1].get("best_score", 0),
+        reverse=True
+    )[:10]
+    
+    if not sorted_users:
+        text = "🏆 <b>Топ-10 гравців</b>\n\nПоки що ніхто не проходив тести. Будьте першим!"
+    else:
+        text = "🏆 <b>Топ-10 гравців</b>\n\n"
+        medals = ["🥇", "🥈", "🥉"]
+        for i, (uid, user) in enumerate(sorted_users, 1):
+            if i <= 3:
+                prefix = medals[i-1]
+            else:
+                prefix = f"{i}."
+            name = f"{user.get('first_name', '?')} {user.get('last_name', '?')}"
+            best = user.get("best_score", 0)
+            tests = user.get("total_tests", 0)
+            text += f"{prefix} <b>{name}</b> — {best} балів ({tests} тестів)\n"
+    
+    if message_id:
+        edit_message(chat_id, message_id, text, get_back_keyboard())
+    else:
+        send_message(chat_id, text, get_back_keyboard())
+
 def handle_callback(chat_id, message_id, callback_data):
-    user_id = chat_id
+    user = user_data.get(chat_id, {})
     
     if callback_data == "back_to_subjects":
-        user_data[user_id] = {"state": "subjects"}
+        user_data[chat_id] = {"state": "subjects"}
         edit_message(
             chat_id,
             message_id,
             "👋 Оберіть предмет, з якого хочете пройти тест:",
             get_subject_keyboard()
         )
+    
+    elif callback_data == "show_top":
+        show_top(chat_id, message_id)
     
     elif callback_data.startswith("sub_"):
         subject = callback_data[4:]
@@ -670,7 +742,7 @@ def handle_callback(chat_id, message_id, callback_data):
         theme = parts[1]
         q_index = int(parts[2])
         chosen = int(parts[3])
-        user = user_data.get(user_id)
+        user = user_data.get(chat_id)
         if not user:
             send_message(chat_id, "Почніть тест заново через /start")
             return
@@ -696,14 +768,33 @@ def handle_callback(chat_id, message_id, callback_data):
         send_message(chat_id, reply)
 
         user["current_q"] += 1
-        send_question(chat_id, user_id)
+        send_question(chat_id)
 
 def handle_text(chat_id, text):
-    send_message(
-        chat_id,
-        "❓ Будь ласка, використовуйте кнопки для навігації.\n"
-        "Натисніть /start, щоб почати заново."
-    )
+    """Обработка текстовых сообщений (регистрация)"""
+    user = user_data.get(chat_id, {})
+    state = user.get("state", "")
+    
+    if state == "reg_name":
+        # Пользователь ввёл имя
+        if len(text) < 2 or len(text) > 50:
+            send_message(chat_id, "❌ Ім'я має бути від 2 до 50 символів. Спробуйте ще раз:")
+            return
+        ask_surname(chat_id, text.strip())
+    
+    elif state == "reg_surname":
+        # Пользователь ввёл фамилию
+        if len(text) < 2 or len(text) > 50:
+            send_message(chat_id, "❌ Прізвище має бути від 2 до 50 символів. Спробуйте ще раз:")
+            return
+        complete_registration(chat_id, text.strip())
+    
+    else:
+        send_message(
+            chat_id,
+            "❓ Будь ласка, використовуйте кнопки для навігації.\n"
+            "Натисніть /start, щоб почати заново."
+        )
 
 # ===== ПИНГ 24/7 =====
 def keep_alive():
@@ -788,6 +879,9 @@ def health():
 
 # ===== ЗАПУСК =====
 if __name__ == "__main__":
+    # Загружаем данные пользователей
+    load_data()
+    
     ping_thread = threading.Thread(target=keep_alive, daemon=True)
     ping_thread.start()
     
