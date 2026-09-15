@@ -9,15 +9,6 @@ from flask import Flask, request, jsonify
 import requests
 from supabase import create_client, Client
 
-logging.basicConfig(level=logging.INFO)
-
-TOKEN = os.environ.get("BOT_TOKEN")
-if not TOKEN:
-    raise ValueError("Не задана переменная BOT_TOKEN")
-
-API_URL = f"https://api.telegram.org/bot{TOKEN}"
-app = Flask(__name__)
-
 # ===== SUPABASE ЧЕРЕЗ REST API =====
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
@@ -98,6 +89,15 @@ def get_top_users(limit: int = 10):
     except Exception as e:
         logging.error(f"Error get_top_users: {e}")
         return []
+        
+logging.basicConfig(level=logging.INFO)
+
+TOKEN = os.environ.get("BOT_TOKEN")
+if not TOKEN:
+    raise ValueError("Не задана переменная BOT_TOKEN")
+
+API_URL = f"https://api.telegram.org/bot{TOKEN}"
+app = Flask(__name__)
 
 # ===== ВОПРОСЫ ДЛЯ ТЕСТА "МІФИ" =====
 QUESTIONS_MYTH = [
