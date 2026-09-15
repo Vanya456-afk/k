@@ -210,7 +210,6 @@ QUESTIONS_PROMETHEUS = [
 
 # ===== ВОПРОСЫ ДЛЯ ТЕСТА "КАЛЕНДАРНО-ОБРЯДОВІ ПІСНІ" =====
 QUESTIONS_RITUAL = [
-    # ===== ВАШИ ВОПРОСЫ =====
     {
         "question": "Що таке русальні пісні?",
         "options": [
@@ -306,7 +305,6 @@ QUESTIONS_RITUAL = [
         ],
         "correct": 2
     },
-    # ===== ВОПРОСЫ С УЧЕБНИКА (стр. 17) =====
     {
         "question": "Коли припадав русальний тиждень?",
         "options": ["А) Травень-червень", "Б) Липень-серпень", "В) Червень-липень", "Г) Серпень-вересень"],
@@ -327,7 +325,6 @@ QUESTIONS_RITUAL = [
         "options": ["А) Стрибання через вогонь", "Б) Плетіння вінка", "В) Приготування 12 страв", "Г) Спів колядок"],
         "correct": 1
     },
-    # ===== ВОПРОСЫ С УЧЕБНИКА (стр. 21) =====
     {
         "question": "Коли припадав день літнього сонцестояння?",
         "options": ["А) На 23-24 червня", "Б) На 23-24 липня", "В) На 23-24 серпня", "Г) На 23-24 травня"],
@@ -343,13 +340,11 @@ QUESTIONS_RITUAL = [
         "options": ["А) Зимового циклу", "Б) Весняного циклу", "В) Літнього циклу", "Г) Осіннього циклу"],
         "correct": 2
     },
-    # ===== ВОПРОС С УЧЕБНИКА (стр. 25) =====
     {
         "question": "Як називався перший сніп на жнива?",
         "options": ["А) Спасова борода", "Б) Дідух", "В) Марена", "Г) Коляда"],
         "correct": 1
     },
-    # ===== ВОПРОСЫ С УЧЕБНИКА (стр. 31) =====
     {
         "question": "Колядки — це:",
         "options": [
@@ -375,7 +370,6 @@ QUESTIONS_RITUAL = [
         "options": ["А) Колядки і щедрівки", "Б) Веснянки", "В) Купальські пісні", "Г) Жниварські пісні"],
         "correct": 0
     },
-    # ===== ВОПРОСЫ С УЧЕБНИКА (стр. 36) =====
     {
         "question": "Веснянки — це:",
         "options": [
@@ -401,7 +395,6 @@ QUESTIONS_RITUAL = [
         ],
         "correct": 1
     },
-    # ===== ВОПРОСЫ С УЧЕБНИКА (стр. 40) =====
     {
         "question": "Колискові пісні — це:",
         "options": [
@@ -464,9 +457,9 @@ def edit_message(chat_id, message_id, text, reply_markup=None):
 def get_subject_keyboard():
     return {
         "inline_keyboard": [
-            [{"text": "🇺🇦 Українська мова", "callback_data": "subject_ukr_mova"}],
-            [{"text": "📚 Українська література", "callback_data": "subject_ukr_lit"}],
-            [{"text": "🌍 Зарубіжна література", "callback_data": "subject_zarlit"}]
+            [{"text": "🇺🇦 Українська мова", "callback_data": "sub_ukr_mova"}],
+            [{"text": "📚 Українська література", "callback_data": "sub_ukr_lit"}],
+            [{"text": "🌍 Зарубіжна література", "callback_data": "sub_zarlit"}]
         ]
     }
 
@@ -524,7 +517,7 @@ def start(chat_id):
 
 def handle_subject(chat_id, subject):
     user_id = chat_id
-    user_data[user_id]["subject"] = subject
+    user_data[user_id] = {"state": "themes", "subject": subject}
     
     if subject == "zarlit":
         send_message(
@@ -664,8 +657,8 @@ def handle_callback(chat_id, message_id, callback_data):
             get_subject_keyboard()
         )
     
-    elif callback_data.startswith("subject_"):
-        subject = callback_data.split("_")[1]
+    elif callback_data.startswith("sub_"):
+        subject = callback_data[4:]
         handle_subject(chat_id, subject)
     
     elif callback_data.startswith("theme_"):
