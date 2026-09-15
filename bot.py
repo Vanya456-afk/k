@@ -18,29 +18,32 @@ if not TOKEN:
 API_URL = f"https://api.telegram.org/bot{TOKEN}"
 app = Flask(__name__)
 
-# ===== SUPABASE =====
+# ===== SUPABASE ЧЕРЕЗ REST API =====
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 
-supabase: Client = None
-if SUPABASE_URL and SUPABASE_KEY:
-    try:
-        supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
-        logging.info("✅ Supabase connected")
-    except Exception as e:
-        logging.error(f"❌ Supabase error: {e}")
-else:
+if not SUPABASE_URL or not SUPABASE_KEY:
     logging.warning("⚠️ SUPABASE_URL or SUPABASE_KEY not set!")
 
-# ===== РАБОТА С ПОЛЬЗОВАТЕЛЯМИ ЧЕРЕЗ SUPABASE =====
+# Заголовки для запросов к Supabase
+def supabase_headers():
+    return {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json",
+        "Prefer": "return=representation"
+    }
+
+# ===== РАБОТА С ПОЛЬЗОВАТЕЛЯМИ ЧЕРЕЗ REST API =====
 def get_user(user_id: str):
-    """Получить пользователя из базы"""
-    if not supabase:
-        return None
+    """Получить пользователя из Supabase"""
     try:
-        response = supabase.table("users").select("*").eq("user_id", user_id).execute()
-        if response.data and len(response.data) > 0:
-            return response.data[0]
+        url = f"{SUPABASE_URL}/rest/v1/users?user_id=eq.{user_id}&select=*"
+        response = requests.get(url, headers=supabase_headers(), timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            if data and len(data) > 0:
+                return data[0]
         return None
     except Exception as e:
         logging.error(f"Error get_user: {e}")
@@ -48,9 +51,8 @@ def get_user(user_id: str):
 
 def create_user(user_id: str, first_name: str, last_name: str):
     """Создать нового пользователя"""
-    if not supabase:
-        return None
     try:
+        url = f"{SUPABASE_URL}/rest/v1/users"
         data = {
             "user_id": user_id,
             "first_name": first_name,
@@ -60,31 +62,39 @@ def create_user(user_id: str, first_name: str, last_name: str):
             "total_tests": 0,
             "perfect_tests": 0
         }
-        response = supabase.table("users").insert(data).execute()
-        return response.data[0] if response.data else None
+        response = requests.post(url, headers=supabase_headers(), json=data, timeout=10)
+        if response.status_code in [200, 201]:
+            result = response.json()
+            return result[0] if result else None
+        logging.error(f"create_user failed: {response.status_code} - {response.text}")
+        return None
     except Exception as e:
         logging.error(f"Error create_user: {e}")
         return None
 
 def update_user(user_id: str, updates: dict):
     """Обновить данные пользователя"""
-    if not supabase:
-        return None
     try:
+        url = f"{SUPABASE_URL}/rest/v1/users?user_id=eq.{user_id}"
         updates["updated_at"] = datetime.now().isoformat()
-        response = supabase.table("users").update(updates).eq("user_id", user_id).execute()
-        return response.data[0] if response.data else None
+        response = requests.patch(url, headers=supabase_headers(), json=updates, timeout=10)
+        if response.status_code in [200, 204]:
+            result = response.json() if response.text else []
+            return result[0] if result else None
+        logging.error(f"update_user failed: {response.status_code} - {response.text}")
+        return None
     except Exception as e:
         logging.error(f"Error update_user: {e}")
         return None
 
 def get_top_users(limit: int = 10):
     """Получить топ пользователей по очкам"""
-    if not supabase:
-        return []
     try:
-        response = supabase.table("users").select("*").order("points", desc=True).limit(limit).execute()
-        return response.data or []
+        url = f"{SUPABASE_URL}/rest/v1/users?select=*&order=points.desc&limit={limit}"
+        response = requests.get(url, headers=supabase_headers(), timeout=10)
+        if response.status_code == 200:
+            return response.json()
+        return []
     except Exception as e:
         logging.error(f"Error get_top_users: {e}")
         return []
