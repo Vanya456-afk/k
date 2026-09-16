@@ -142,7 +142,6 @@ SUFFIX_WORDS = [
     {"word": "жит___ий", "correct": "єв", "hint": "життєвий"},
     {"word": "ді___ий", "correct": "єв", "hint": "дієвий"},
     {"word": "сут___ий", "correct": "єв", "hint": "суттєвий"},
-    {"word": "щаст___ий", "correct": "єв", "hint": "щастєвий"},  # устар.
     {"word": "знанн___ий", "correct": "єв", "hint": "знаннєвий"},
     {"word": "вмінн___ий", "correct": "єв", "hint": "вміннєвий"},
 
@@ -155,13 +154,16 @@ SUFFIX_WORDS = [
     {"word": "гімназ___ий", "correct": "ичн", "hint": "гімназичний"},
     {"word": "терапевт___ий", "correct": "ичн", "hint": "терапевтичний"},
     {"word": "практ___ий", "correct": "ичн", "hint": "практичний"},
-    {"word": "орфограф___ий", "correct": "ичн", "hint": "орфографічний"},
     {"word": "геометр___ий", "correct": "ичн", "hint": "геометричний"},
     {"word": "фіз___ий", "correct": "ичн", "hint": "фізичний"},
     {"word": "хрон___ий", "correct": "ичн", "hint": "хронічний"},
-    {"word": "граф___ий", "correct": "ичн", "hint": "графічний"},  # по правилу после ф — ичн
+    {"word": "симпат___ий", "correct": "ичн", "hint": "симпатичний"},
+    {"word": "артист___ий", "correct": "ичн", "hint": "артистичний"},
+    {"word": "енергет___ий", "correct": "ичн", "hint": "енергетичний"},
+    {"word": "драмат___ий", "correct": "ичн", "hint": "драматичний"},
+    {"word": "істор___ий", "correct": "ичн", "hint": "історичний"},
 
-    # ===== -ічн- (после остальных согласных и гласных) =====
+    # ===== -ічн- (после б, в, г, ґ, к, л, м, н, п, ф, х) =====
     {"word": "академ___ий", "correct": "ічн", "hint": "академічний"},
     {"word": "еп___ий", "correct": "ічн", "hint": "епічний"},
     {"word": "ідил___ий", "correct": "ічн", "hint": "ідилічний"},
@@ -170,9 +172,15 @@ SUFFIX_WORDS = [
     {"word": "цикл___ий", "correct": "ічн", "hint": "циклічний"},
     {"word": "біолог___ий", "correct": "ічн", "hint": "біологічний"},
     {"word": "лог___ий", "correct": "ічн", "hint": "логічний"},
-    {"word": "алгебра___ий", "correct": "ічн", "hint": "алгебраїчний"},  # исключение, спорно
+    {"word": "орфограф___ий", "correct": "ічн", "hint": "орфографічний"},
+    {"word": "алгебра___ий", "correct": "ічн", "hint": "алгебраїчний"},
+    {"word": "граф___ий", "correct": "ічн", "hint": "графічний"},
+    {"word": "географ___ий", "correct": "ічн", "hint": "географічний"},
+    {"word": "біограф___ий", "correct": "ічн", "hint": "біографічний"},
+    {"word": "косм___ий", "correct": "ічн", "hint": "космічний"},
+    {"word": "техн___ий", "correct": "ічн", "hint": "технічний"},
 
-       # ===== -ин- (присвійні, після приголосних) =====
+    # ===== -ин- (присвійні, після приголосних) =====
     {"word": "мам___", "correct": "ин", "hint": "мамин"},
     {"word": "сестр___", "correct": "ин", "hint": "сестрин"},
     {"word": "баб___", "correct": "ин", "hint": "бабин"},
@@ -183,7 +191,6 @@ SUFFIX_WORDS = [
     {"word": "тіт___", "correct": "ин", "hint": "тітин"},
     {"word": "дяд___", "correct": "ин", "hint": "дядин"},
     {"word": "брат___", "correct": "ин", "hint": "братин"},
-    {"word": "сестр___", "correct": "ин", "hint": "сестрин"},
     {"word": "доч___", "correct": "ин", "hint": "дочин"},
     {"word": "Наст___", "correct": "ин", "hint": "Настин"},
     {"word": "Оксан___", "correct": "ин", "hint": "Оксанин"},
@@ -213,6 +220,7 @@ SUFFIX_WORDS = [
     {"word": "змі__ий", "correct": "їн", "hint": "зміїний"},
     {"word": "солов'__ий", "correct": "їн", "hint": "солов'їний"},
 ]
+
 # ===== ХРАНИЛИЩЕ СЕССИЙ =====
 user_data = {}
 
@@ -341,7 +349,6 @@ def handle_subject(chat_id, subject):
 def start_suffix_test(chat_id):
     user_data[chat_id]["state"] = "suffix_testing"
     
-    # Выбираем 10 случайных слов
     questions = random.sample(SUFFIX_WORDS, min(10, len(SUFFIX_WORDS)))
     
     user_data[chat_id]["suffix_questions"] = questions
@@ -390,7 +397,6 @@ def show_suffix_results(chat_id):
     else:
         points_msg = ""
     
-    # Сохраняем в базу
     user_id = str(chat_id)
     db_user = get_user(user_id)
     if db_user:
@@ -416,7 +422,6 @@ def show_suffix_results(chat_id):
     send_message(chat_id, text)
     send_message(chat_id, "🏆 Хочете побачити топ-10?", get_top_keyboard())
 
-# ===== ОБРАБОТКА ТЕКСТА (суффиксы) =====
 def handle_suffix_answer(chat_id, text):
     user = user_data.get(chat_id)
     if not user:
@@ -425,7 +430,6 @@ def handle_suffix_answer(chat_id, text):
     q_index = user["suffix_current_q"]
     q = user["suffix_questions"][q_index]
     
-    # Нормализуем ответ (убираем пробелы, нижний регистр)
     answer = text.strip().lower()
     correct = q["correct"].lower()
     
@@ -445,7 +449,7 @@ def handle_suffix_answer(chat_id, text):
     user["suffix_current_q"] += 1
     send_suffix_question(chat_id)
 
-# ===== СТАРЫЕ ТЕСТЫ (МИФЫ, МИСТЕЦТВО И Т.Д.) =====
+# ===== СТАРЫЕ ТЕСТЫ =====
 QUESTIONS_MYTH = [
     {"question": "Що означає слово «міф» у перекладі з грецької?",
      "options": ["А) Казка", "Б) Переказ, оповідь", "В) Легенда", "Г) Пісня"], "correct": 1},
@@ -544,20 +548,27 @@ def send_question(chat_id):
     user = user_data.get(chat_id)
     if not user:
         return
-    q_index = user["current_q"]; total = user["total"]
+    q_index = user["current_q"]
+    total = user["total"]
     if q_index >= total:
-        show_results(chat_id); return
+        show_results(chat_id)
+        return
     theme = user["theme"]
-    if theme == "myth": q = QUESTIONS_MYTH[q_index]
-    elif theme == "art": q = QUESTIONS_ART[q_index]
-    elif theme == "prometheus": q = QUESTIONS_PROMETHEUS[q_index]
-    else: q = QUESTIONS_RITUAL[q_index]
+    if theme == "myth":
+        q_list = QUESTIONS_MYTH
+    elif theme == "art":
+        q_list = QUESTIONS_ART
+    elif theme == "prometheus":
+        q_list = QUESTIONS_PROMETHEUS
+    else:
+        q_list = QUESTIONS_RITUAL
+    
+    q = q_list[q_index]
     text = f"📌 <b>Питання {q_index+1} з {total}</b>\n{q['question']}\n\nОберіть відповідь:"
-    options = q_list[q_index]["options"]
+    options = q["options"]
     keyboard = [[{"text": opt, "callback_data": f"ans_{theme}_{q_index}_{i}"}] for i, opt in enumerate(options)]
     send_message(chat_id, text, {"inline_keyboard": keyboard})
 
-# ===== ПОКАЗ РЕЗУЛЬТАТОВ (для старых тестов) =====
 def show_results(chat_id):
     user = user_data.get(chat_id)
     if not user: return
