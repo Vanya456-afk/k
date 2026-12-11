@@ -146,7 +146,12 @@ BRAWLERS = {
     "draco": {
         "name": "Драко", "rarity": "Легендарный",
         "health": 1450, "damage": 260, "price": 0,
-        "description": "Рокер на драконе. Эксклюзивный боец из бета-акции."
+        "description": "Рокер на драконе. Эксклюзивный боец."
+    },
+    "melody": {
+        "name": "Мелоди", "rarity": "Мифический",
+        "health": 1150, "damage": 220, "price": 0,
+        "description": "Музыкальная звезда с мощными атаками."
     },
 }
 
@@ -376,7 +381,7 @@ def shop_keyboard(uid):
     rows = [
         [InlineKeyboardButton(text="🎁 Купить ящики", callback_data="boxes")],
         [InlineKeyboardButton(text="🌟 Купить старр-дропы", callback_data="stardrops")],
-        [InlineKeyboardButton(text="🔥 Бета-акции", callback_data="offers")],
+        [InlineKeyboardButton(text="🎉 Спецпредложения", callback_data="offers")],
     ]
     for key, b in BRAWLERS.items():
         if key not in p["owned"] and b["price"] > 0:
@@ -610,16 +615,29 @@ def pass_give(p, kind, amount):
         p["bonus_stardrops"] = p.get("bonus_stardrops", 0) + amount
 
 OFFERS = {
-    "draco_bundle": {"name": "Драко + 2000 монет + 1000 очков силы", "price": 599},
-    "kasparyan_bundle": {"name": "Титул «Юрий Каспарян» + 100 гемов + 3 омегаящика", "price": 299},
+    "melody_champion": {"name": "Мелоди + титул «Чемпион бета теста»", "price": 199},
+    "thanks_titles": {"name": "4 титула: Спасибо, Эдгар / Кольт / Ворон / Эль Примо", "price": 0},
+    "release_gift": {"name": "105 гемов + 105 монет + 105 очков силы", "price": 0},
+    "release_title": {"name": "Титул «Релиз Vanilla Brawl»", "price": 499},
 }
+
 
 def offers_keyboard(player):
     rows = []
     for key, offer in OFFERS.items():
-        if key not in player["claimed_offers"]:
-            rows.append([InlineKeyboardButton(text=f"🔥 {offer['name']} — {offer['price']} 💎", callback_data=f"offer:{key}")])
+        label = "БЕСПЛАТНО" if offer["price"] == 0 else f'{offer["price"]} 💎'
+        if key not in player.setdefault("claimed_offers", []):
+            rows.append([InlineKeyboardButton(
+                text=f'🎁 {offer["name"]} — {label}',
+                callback_data=f"offer:{key}"
+            )])
         else:
-            rows.append([InlineKeyboardButton(text=f"✅ {offer['name']} — куплено", callback_data="offers")])
-    rows += [[InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")], [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")]]
+            rows.append([InlineKeyboardButton(
+                text=f'✅ {offer["name"]} — получено',
+                callback_data="offers"
+            )])
+    rows += [
+        [InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")],
+        [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")]
+    ]
     return kb(rows)
