@@ -233,7 +233,7 @@ def get_player(user):
             "daily_gift_streak": 0,
             "daily_shop_date": "",
             "daily_shop_claimed": False,
-            "vanilla_id": f"VB-{uid % 1000000:06d}",
+            "vanilla_id": f"VB-{uid}",
 
         }
     players[uid]["name"] = user.first_name or "Игрок"

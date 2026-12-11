@@ -87,9 +87,9 @@ async def battle_action(callback: CallbackQuery):
         del battles[uid]
         p["wins"] += 1
         mastery_points = feature_mastery_win(p)
-        achievement_messages = feature_check_achievements(p)
         pass_add_progress(p, "wins", 1)
         p["trophies"] += mode["reward"]
+        achievement_messages = feature_check_achievements(p)
         p["coins"] += mode["coins"]
         road_messages = unlock_trophy_road(p)
         extra_lines = road_messages + achievement_messages

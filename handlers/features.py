@@ -154,7 +154,7 @@ async def daily_shop(callback: CallbackQuery):
     if not claimed:
         rows.append([InlineKeyboardButton(text=f"Купить за {price} 🪙", callback_data="dailyshop:buy")])
     rows.append([InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")])
-    p["daily_shop_offer"] = {"kind": kind, "label": label, "price": price, "amount": amount, "field": field}
+    p["daily_shop_offer"] = {"kind": kind, "label": label, "price": price, "amount": amount, "field": field, "date": today}
     await replace_screen(callback.message,
         f"🛍 <b>МАГАЗИН ДНЯ</b>\n\nПредложение дня: <b>{label}</b>\nЦена: {price} 🪙\n\n" +
         ("✅ Сегодняшняя покупка уже использована." if claimed else "Предложение обновляется каждый день. Можно купить один раз."),
@@ -169,8 +169,8 @@ async def daily_shop_buy(callback: CallbackQuery):
     offer = p.get("daily_shop_offer")
     if p.get("daily_shop_date") == today and p.get("daily_shop_claimed", False):
         await callback.answer("Сегодня ты уже покупал.", show_alert=True); return
-    if not offer:
-        await callback.answer("Сначала открой магазин дня.", show_alert=True); return
+    if not offer or offer.get("date") != today:
+        await callback.answer("Предложение обновилось. Открой магазин дня заново.", show_alert=True); return
     if p.get("coins", 0) < offer["price"]:
         await callback.answer("Недостаточно монет.", show_alert=True); return
     p["coins"] -= offer["price"]
@@ -211,7 +211,7 @@ async def vanilla_id(callback: CallbackQuery):
     winrate = round(p.get("wins", 0) / total * 100) if total else 0
     await replace_screen(callback.message,
         "🪪 <b>VANILLA ID</b>\n\n"
-        f"Уникальный тег: <code>{p.get('vanilla_id', f'VB-{callback.from_user.id % 1000000:06d}')}</code>\n"
+        f"Уникальный тег: <code>{p.get('vanilla_id', f'VB-{callback.from_user.id}')}</code>\n"
         f"Игрок: <b>{html.escape(p.get('name', 'Игрок'))}</b>\n"
         f"Титул: <b>{html.escape(p.get('title', 'Новичок'))}</b>\n"
         f"Кубки: <b>{p.get('trophies', 0)}</b>\n"
