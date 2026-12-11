@@ -1,0 +1,9 @@
+# Порядок импорта сохраняет порядок регистрации обработчиков aiogram.
+from . import main
+from . import profile
+from . import brawlers
+from . import shop
+from . import boxes
+from . import battles
+from . import vanilla_pass
+from . import common
