@@ -144,6 +144,9 @@ async def promos_screen(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "promo:enter")
 async def promo_enter(callback: CallbackQuery):
+    if callback.message.chat.type != "private":
+        await callback.answer("Промокоды можно вводить только в личных сообщениях с ботом.", show_alert=True)
+        return
     promo_input_users.add(callback.from_user.id)
     await callback.message.answer(
         "✍️ <b>Отправь промокод следующим сообщением.</b>\n"
