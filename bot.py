@@ -6,7 +6,7 @@ import html
 from pathlib import Path
 
 from fastapi import FastAPI, Request, HTTPException
-from aiogram import Bot, Dispatcher, F
+from aiogram import Bot, Dispatcher, F, BaseMiddleware
 from aiogram.types import (
     Update, Message, CallbackQuery,
     InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
@@ -50,6 +50,29 @@ IMAGES = {
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
 app = FastAPI()
+
+class CallbackDebugMiddleware(BaseMiddleware):
+    async def __call__(self, handler, event, data):
+        logger.info(
+            "BUTTON CLICK: user=%s callback_data=%r",
+            event.from_user.id if event.from_user else "unknown",
+            event.data
+        )
+        try:
+            return await handler(event, data)
+        except Exception:
+            logger.exception("BUTTON HANDLER FAILED: callback_data=%r", event.data)
+            try:
+                await event.answer(
+                    "Произошла ошибка при обработке кнопки. Проверь Render Logs.",
+                    show_alert=True
+                )
+            except Exception:
+                logger.exception("Не удалось показать ошибку пользователю.")
+            raise
+
+
+dp.callback_query.middleware(CallbackDebugMiddleware())
 
 # ------------------------- БРАВЛЕРЫ -------------------------
 
@@ -907,6 +930,22 @@ async def battle_action(callback: CallbackQuery):
         battle_keyboard(), None
     )
     await callback.answer()
+
+
+
+# ---------------------- НЕИЗВЕСТНЫЕ КНОПКИ -------------------
+
+@dp.callback_query()
+async def unknown_callback(callback: CallbackQuery):
+    logger.warning(
+        "UNMATCHED BUTTON: user=%s callback_data=%r",
+        callback.from_user.id,
+        callback.data
+    )
+    await callback.answer(
+        "Эта кнопка пока не подключена. Напиши /start.",
+        show_alert=True
+    )
 
 
 # ------------------------- WEBHOOK --------------------------
