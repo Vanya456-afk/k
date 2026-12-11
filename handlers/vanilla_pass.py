@@ -1,6 +1,6 @@
 # Обработчики Vanilla Brawl: vanilla_pass.
 # Общие объекты и функции импортируются из bot.py после их объявления.
-from bot import *
+from core import *
 
 
 @dp.callback_query(F.data == "vpass")
