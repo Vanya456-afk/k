@@ -103,39 +103,95 @@ async def achievements_screen(callback: CallbackQuery):
 
 
 PROMO_CODES = {
-    "VANILLA": ("250 монет", "coins", 250),
-    "BETA2026": ("500 очков силы", "power_points", 500),
-    "WINTER2026": ("5 гемов", "gems", 5),
+    "VANILLA": {"reward": "250 монет", "kind": "coins", "amount": 250},
+    "WINTER2026": {"reward": "5 гемов", "kind": "gems", "amount": 5},
+    "RELEASE VANILLA BRAWL": {
+        "reward": "5 омегаящиков",
+        "kind": "omega_boxes",
+        "amount": 5,
+        "expires": date(2026, 12, 17),
+    },
 }
+
+# Пользователи, которым бот ожидает текст промокода.
+promo_input_users = set()
 
 
 @dp.callback_query(F.data == "promos")
 async def promos_screen(callback: CallbackQuery):
     p = get_player(callback.from_user)
-    rows = [[InlineKeyboardButton(text=f"🎟 {code} — забрать", callback_data=f"promo:{code}")]
-            for code in PROMO_CODES if code not in p.setdefault("promo_codes", [])]
-    if not rows:
-        rows = [[InlineKeyboardButton(text="Все доступные коды уже использованы", callback_data="promos")]]
-    rows.append([InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")])
-    await replace_screen(callback.message, "🎟 <b>ПРОМОКОДЫ</b>\n\nКаждый код можно активировать один раз на аккаунт.", kb(rows), "shop")
+    used = p.setdefault("promo_codes", [])
+    lines = [
+        "🎟 <b>АКТИВАЦИЯ ПРОМОКОДА</b>",
+        "",
+        "Нажми кнопку ниже и отправь промокод сообщением.",
+        "Каждый код действует один раз на аккаунт.",
+        "",
+        "🎁 Доступные награды:",
+        "• VANILLA — 250 монет",
+        "• WINTER2026 — 5 гемов",
+        "• RELEASE VANILLA BRAWL — 5 омегаящиков (до 17 декабря включительно)",
+        "",
+        f"Использовано кодов: {len(used)}",
+    ]
+    rows = [
+        [InlineKeyboardButton(text="✍️ Ввести промокод", callback_data="promo:enter")],
+        [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")],
+    ]
+    await replace_screen(callback.message, "\n".join(lines), kb(rows), "shop")
     await callback.answer()
 
 
-@dp.callback_query(F.data.startswith("promo:"))
-async def promo_redeem(callback: CallbackQuery):
-    p = get_player(callback.from_user)
-    code = callback.data.split(":", 1)[1].upper()
+@dp.callback_query(F.data == "promo:enter")
+async def promo_enter(callback: CallbackQuery):
+    promo_input_users.add(callback.from_user.id)
+    await callback.message.answer(
+        "✍️ <b>Отправь промокод следующим сообщением.</b>\n"
+        "Для отмены нажми кнопку ниже.",
+        reply_markup=kb([[InlineKeyboardButton(text="Отмена", callback_data="promo:cancel")]])
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "promo:cancel")
+async def promo_cancel(callback: CallbackQuery):
+    promo_input_users.discard(callback.from_user.id)
+    await callback.answer("Ввод отменён.")
+    await promos_screen(callback)
+
+
+@dp.message(lambda message: message.from_user is not None and message.from_user.id in promo_input_users)
+async def promo_redeem_message(message: Message):
+    uid = message.from_user.id
+    promo_input_users.discard(uid)
+    p = get_player(message.from_user)
+    code = (message.text or "").strip().upper()
+
+    if not code:
+        await message.answer("Отправь текст промокода.")
+        return
     if code not in PROMO_CODES:
-        await callback.answer("Промокод не найден.", show_alert=True); return
+        await message.answer("❌ Такой промокод не найден. Проверь написание и попробуй снова.")
+        return
+
+    promo = PROMO_CODES[code]
+    expires = promo.get("expires")
+    if expires and date.today() > expires:
+        await message.answer("⌛ Срок действия этого промокода закончился.")
+        return
+
     used = p.setdefault("promo_codes", [])
     if code in used:
-        await callback.answer("Ты уже использовал этот код.", show_alert=True); return
-    name, kind, amount = PROMO_CODES[code]
-    p[kind] = p.get(kind, 0) + amount
+        await message.answer("❌ Ты уже активировал этот промокод.")
+        return
+
+    kind = promo["kind"]
+    p[kind] = p.get(kind, 0) + promo["amount"]
     used.append(code)
-    await replace_screen(callback.message, f"🎉 Промокод {code} активирован!\nНаграда: {name}.",
-                         back_keyboard("promos"), "shop")
-    await callback.answer("Награда получена!")
+    await message.answer(
+        f"🎉 <b>ПРОМОКОД АКТИВИРОВАН!</b>\n\n"
+        f"Награда: <b>{promo['reward']}</b>."
+    )
 
 
 @dp.callback_query(F.data == "dailyshop")
