@@ -156,7 +156,6 @@ async def promo_enter(callback: CallbackQuery):
 @dp.callback_query(F.data == "promo:cancel")
 async def promo_cancel(callback: CallbackQuery):
     promo_input_users.discard(callback.from_user.id)
-    await callback.answer("Ввод отменён.")
     await promos_screen(callback)
 
 
