@@ -14,6 +14,8 @@ from aiogram.types import (
 )
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from aiogram.filters import CommandStart
+from aiogram.exceptions import TelegramBadRequest
 
 # =========================================================
 # VANILLA BRAWL — beta version (in-memory storage, no DB)
@@ -421,15 +423,25 @@ async def show_main_menu(chat_id, user):
 
 # ------------------------- START ----------------------------
 
-@dp.message(F.text == "/start")
+@dp.message(CommandStart())
 async def start(message: Message):
+    if not message.from_user:
+        return
     get_player(message.from_user)
     await show_main_menu(message.chat.id, message.from_user)
 
 
 @dp.message()
 async def other_messages(message: Message):
-    await message.answer("Используй кнопки меню. Для начала напиши /start.")
+    try:
+        await message.answer("Используй кнопки меню. Для начала напиши /start.")
+    except TelegramBadRequest as error:
+        # Например, Telegram уже не находит чат для старого/недоступного обновления.
+        logger.warning(
+            "Не удалось ответить на сообщение: chat_id=%s error=%s",
+            message.chat.id,
+            error
+        )
 
 
 @dp.callback_query(F.data == "menu")
