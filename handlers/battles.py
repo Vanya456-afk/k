@@ -86,11 +86,15 @@ async def battle_action(callback: CallbackQuery):
     if battle["enemy_hp"] <= 0:
         del battles[uid]
         p["wins"] += 1
+        mastery_points = feature_mastery_win(p)
+        achievement_messages = feature_check_achievements(p)
         pass_add_progress(p, "wins", 1)
         p["trophies"] += mode["reward"]
         p["coins"] += mode["coins"]
         road_messages = unlock_trophy_road(p)
-        extra = ("\n\n" + "\n".join(road_messages)) if road_messages else ""
+        extra_lines = road_messages + achievement_messages
+        extra = ("\n\n" + "\n".join(extra_lines)) if extra_lines else ""
+        extra += f"\n🏅 Мастерство {BRAWLERS[p['fighter']]['name']}: {mastery_points}"
         text = (
             "🏆 <b>ПОБЕДА!</b>\n\n"
             f"{result}\n" + (f"👥 Напарники нанесли {ally_damage} урона.\n" if ally_damage else "") + "\n"

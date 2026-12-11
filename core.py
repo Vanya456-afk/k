@@ -224,6 +224,16 @@ def get_player(user):
             "pass_done": [],
             "pass_rewards": [],
             "pass_bonus_claimed": [],
+            "mastery": {},
+            "skins": {"shelly": ["classic"]},
+            "equipped_skins": {"shelly": "classic"},
+            "claimed_achievements": [],
+            "promo_codes": [],
+            "daily_gift_date": "",
+            "daily_gift_streak": 0,
+            "daily_shop_date": "",
+            "daily_shop_claimed": False,
+            "vanilla_id": f"VB-{uid % 1000000:06d}",
 
         }
     players[uid]["name"] = user.first_name or "Игрок"
@@ -288,6 +298,13 @@ def main_keyboard():
          InlineKeyboardButton(text="🏆 Списки лидеров", callback_data="rating")],
         [InlineKeyboardButton(text="🌟 Путь к славе", callback_data="trophyroad")],
         [InlineKeyboardButton(text="🏷 Титулы", callback_data="titles")],
+        [InlineKeyboardButton(text="🎨 Скины", callback_data="skins"),
+         InlineKeyboardButton(text="🏅 Мастерство", callback_data="mastery")],
+        [InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
+        [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos"),
+         InlineKeyboardButton(text="🛍 Магазин дня", callback_data="dailyshop")],
+        [InlineKeyboardButton(text="🎁 Ежедневный подарок", callback_data="dailygift")],
+        [InlineKeyboardButton(text="🪪 Vanilla ID", callback_data="vanillaid")],
     ])
 
 
@@ -428,6 +445,46 @@ async def show_main_menu(chat_id, user):
         "menu"
     )
 
+
+
+
+
+# ------------------------- VANILLA FEATURES -------------------------
+
+def feature_mastery_win(player):
+    key = player.get("fighter", "shelly")
+    mastery = player.setdefault("mastery", {})
+    mastery[key] = mastery.get(key, 0) + 20
+    return mastery[key]
+
+
+def feature_check_achievements(player):
+    checks = [
+        ("first_win", "Первая победа", player.get("wins", 0) >= 1, 100),
+        ("wins_10", "Боец арены", player.get("wins", 0) >= 10, 300),
+        ("wins_50", "Легенда арены", player.get("wins", 0) >= 50, 1000),
+        ("trophies_100", "Первые кубки", player.get("trophies", 0) >= 100, 150),
+        ("trophies_500", "Путь к вершине", player.get("trophies", 0) >= 500, 500),
+        ("fighters_5", "Коллекционер", len(player.get("owned", [])) >= 5, 500),
+        ("boxes_10", "Любитель сюрпризов", player.get("boxes_opened", 0) >= 10, 250),
+    ]
+    messages = []
+    claimed = player.setdefault("claimed_achievements", [])
+    for aid, title, done, reward in checks:
+        if done and aid not in claimed:
+            claimed.append(aid)
+            player["coins"] = player.get("coins", 0) + reward
+            messages.append(f"🏅 {title}: +{reward} монет")
+    return messages
+
+
+def feature_skin_catalog():
+    return {
+        "classic": {"name": "Классический", "price": 0},
+        "gold": {"name": "Золотой", "price": 500},
+        "neon": {"name": "Неоновый", "price": 900},
+        "ice": {"name": "Ледяной", "price": 1200},
+    }
 
 # ------------------------- START ----------------------------
 

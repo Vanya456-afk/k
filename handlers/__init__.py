@@ -6,4 +6,5 @@ from . import shop
 from . import boxes
 from . import battles
 from . import vanilla_pass
+from . import features
 from . import common
