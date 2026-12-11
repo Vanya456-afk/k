@@ -441,6 +441,7 @@ def upgrade_keyboard(uid, key):
 # ------------------------- ЭКРАНЫ / ФОТО -------------------
 
 async def safe_delete(message):
+    screen_owners.pop((message.chat.id, message.message_id), None)
     try:
         await message.delete()
     except Exception:
