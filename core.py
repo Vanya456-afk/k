@@ -400,7 +400,7 @@ def boxes_keyboard(uid=None):
             text=f"🎁 {data['name']} — {data['price']} 🪙",
             callback_data=f"box:{key}"
         )])
-    rows.append([InlineKeyboardButton(text="🎁 Открыть омегаящик из акции", callback_data="box:bonus_omega")])
+    rows.append([InlineKeyboardButton(text="🎁 Открыть бонусный омегаящик", callback_data="box:bonus_omega")])
     rows.append([InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")])
     rows.append([InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")])
     return kb(rows)
