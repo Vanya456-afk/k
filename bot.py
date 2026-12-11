@@ -63,16 +63,24 @@ class CallbackDebugMiddleware(BaseMiddleware):
         )
         try:
             return await handler(event, data)
-        except Exception:
-            logger.exception("BUTTON HANDLER FAILED: callback_data=%r", event.data)
+        except Exception as error:
+            # Не даём исключению оборвать webhook и оставить кнопку в вечной загрузке.
+            logger.exception(
+                "BUTTON HANDLER FAILED: callback_data=%r",
+                event.data
+            )
             try:
                 await event.answer(
-                    "Произошла ошибка при обработке кнопки. Проверь Render Logs.",
+                    "Не удалось выполнить действие. Попробуй ещё раз.",
                     show_alert=True
                 )
             except Exception:
-                logger.exception("Не удалось показать ошибку пользователю.")
-            raise
+                logger.warning(
+                    "Не удалось отправить ответ на callback: %s",
+                    error
+                )
+            # Ошибка обработана: не пробрасываем её дальше в FastAPI.
+            return None
 
 
 dp.callback_query.middleware(CallbackDebugMiddleware())
@@ -1268,8 +1276,13 @@ async def telegram_webhook(request: Request):
     if not hmac.compare_digest(secret, WEBHOOK_SECRET):
         raise HTTPException(status_code=403, detail="Invalid secret")
     data = await request.json()
-    update = Update.model_validate(data, context={"bot": bot})
-    await dp.feed_update(bot, update)
+    try:
+        update = Update.model_validate(data, context={"bot": bot})
+        await dp.feed_update(bot, update)
+    except Exception:
+        # Возвращаем Telegram успешный HTTP-ответ, чтобы он не зацикливал
+        # повторную доставку одного и того же обновления.
+        logger.exception("Ошибка обработки Telegram update")
     return {"ok": True}
 
 
