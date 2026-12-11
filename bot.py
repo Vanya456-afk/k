@@ -528,6 +528,21 @@ def pass_give(p, kind, amount):
     elif kind == "stardrops":
         p["bonus_stardrops"] = p.get("bonus_stardrops", 0) + amount
 
+OFFERS = {
+    "draco_bundle": {"name": "Драко + 2000 монет + 1000 очков силы", "price": 599},
+    "kasparyan_bundle": {"name": "Титул «Юрий Каспарян» + 100 гемов + 3 омегаящика", "price": 299},
+}
+
+def offers_keyboard(player):
+    rows = []
+    for key, offer in OFFERS.items():
+        if key not in player["claimed_offers"]:
+            rows.append([InlineKeyboardButton(text=f"🔥 {offer['name']} — {offer['price']} 💎", callback_data=f"offer:{key}")])
+        else:
+            rows.append([InlineKeyboardButton(text=f"✅ {offer['name']} — куплено", callback_data="offers")])
+    rows += [[InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")], [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")]]
+    return kb(rows)
+
 # Обработчики подключаются из отдельных модулей пакета handlers.
 import handlers
 
