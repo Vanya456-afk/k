@@ -25,6 +25,17 @@ async def telegram_webhook(request: Request):
     try:
         update = Update.model_validate(data, context={"bot": bot})
         await dp.feed_update(bot, update)
+
+        # Сохраняем профиль после каждого действия игрока.
+        user = None
+        if update.message:
+            user = update.message.from_user
+        elif update.callback_query:
+            user = update.callback_query.from_user
+        elif update.pre_checkout_query:
+            user = update.pre_checkout_query.from_user
+        if user and user.id in players:
+            await save_player(user.id)
     except Exception:
         # Возвращаем Telegram успешный HTTP-ответ, чтобы он не зацикливал
         # повторную доставку одного и того же обновления.
@@ -34,6 +45,8 @@ async def telegram_webhook(request: Request):
 
 @app.on_event("startup")
 async def startup():
+    # Сначала загружаем прогресс, и только затем включаем приём обновлений.
+    await init_database()
     webhook_url = f"{BASE_URL.rstrip('/')}/telegram"
     await bot.set_webhook(url=webhook_url, secret_token=WEBHOOK_SECRET)
     logger.info("Vanilla Brawl webhook установлен: %s", webhook_url)
@@ -43,5 +56,6 @@ async def startup():
 async def shutdown():
     # Не удаляем webhook при штатном перезапуске Render:
     # Telegram должен продолжать отправлять обновления на тот же URL.
+    await close_database()
     await bot.session.close()
     logger.info("Vanilla Brawl остановлен.")
