@@ -61,6 +61,15 @@ class CallbackDebugMiddleware(BaseMiddleware):
             event.from_user.id if event.from_user else "unknown",
             event.data
         )
+        message = event.message
+        if message and message.chat.type in ("group", "supergroup"):
+            owner_id = screen_owners.get((message.chat.id, message.message_id))
+            if owner_id is None:
+                await event.answer("Это старое меню. Напиши /start, чтобы открыть своё.", show_alert=True)
+                return None
+            if not event.from_user or event.from_user.id != owner_id:
+                await event.answer("Это меню другого игрока. Напиши /start, чтобы открыть своё.", show_alert=True)
+                return None
         try:
             return await handler(event, data)
         except Exception as error:
@@ -199,6 +208,9 @@ STAR_DROPS = {
 
 players = {}
 battles = {}
+
+# В группах каждое игровое меню закрепляется за создавшим его игроком.
+screen_owners = {}
 
 
 def battle_text(battle):
@@ -435,10 +447,12 @@ async def safe_delete(message):
         pass
 
 
-async def send_screen(chat_id, text, keyboard, image="menu"):
+async def send_screen(chat_id, text, keyboard, image="menu", owner_id=None):
     # image=None означает текстовый экран: например, бой или открытие ящика.
     if image is None:
-        await bot.send_message(chat_id=chat_id, text=text, reply_markup=keyboard)
+        sent = await bot.send_message(chat_id=chat_id, text=text, reply_markup=keyboard)
+        if owner_id is not None and sent.chat.type in ("group", "supergroup"):
+            screen_owners[(sent.chat.id, sent.message_id)] = owner_id
         return
 
     path = IMAGES.get(image, IMAGES["menu"])
@@ -446,19 +460,22 @@ async def send_screen(chat_id, text, keyboard, image="menu"):
         path = IMAGES["menu"]
 
     if path.exists():
-        await bot.send_photo(
+        sent = await bot.send_photo(
             chat_id=chat_id,
             photo=FSInputFile(path),
             caption=text,
             reply_markup=keyboard
         )
     else:
-        await bot.send_message(chat_id=chat_id, text=text, reply_markup=keyboard)
+        sent = await bot.send_message(chat_id=chat_id, text=text, reply_markup=keyboard)
+    if owner_id is not None and sent.chat.type in ("group", "supergroup"):
+        screen_owners[(sent.chat.id, sent.message_id)] = owner_id
 
 
 async def replace_screen(message, text, keyboard, image="menu"):
+    owner_id = screen_owners.pop((message.chat.id, message.message_id), None)
     await safe_delete(message)
-    await send_screen(message.chat.id, text, keyboard, image)
+    await send_screen(message.chat.id, text, keyboard, image, owner_id=owner_id)
 
 
 async def show_main_menu(chat_id, user):
@@ -471,7 +488,8 @@ async def show_main_menu(chat_id, user):
         f"🏆 Кубки: {p['trophies']}   🪙 Монеты: {p['coins']}   💎 Гемы: {p['gems']}\n\n"
         "Выбирай раздел:",
         main_keyboard(),
-        "menu"
+        "menu",
+        owner_id=user.id
     )
 
 
