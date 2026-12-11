@@ -13,6 +13,9 @@ async def start(message: Message):
 
 @dp.message()
 async def other_messages(message: Message):
+    # В группах не перехватываем обычную переписку участников.
+    if message.chat.type != "private":
+        return
     try:
         await message.answer("Используй кнопки меню. Для начала напиши /start.")
     except TelegramBadRequest as error:
