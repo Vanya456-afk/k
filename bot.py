@@ -4,17 +4,24 @@ from core import *
 import handlers
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 async def health():
     return {"status": "Vanilla Brawl is running"}
 
 
 @app.post("/telegram")
 async def telegram_webhook(request: Request):
+    logger.info("TELEGRAM WEBHOOK REQUEST RECEIVED")
     secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
     if not hmac.compare_digest(secret, WEBHOOK_SECRET):
+        logger.warning("TELEGRAM WEBHOOK REJECTED: secret token mismatch")
         raise HTTPException(status_code=403, detail="Invalid secret")
     data = await request.json()
+    logger.info(
+        "TELEGRAM UPDATE RECEIVED: update_id=%s keys=%s",
+        data.get("update_id"),
+        ",".join(data.keys())
+    )
     try:
         update = Update.model_validate(data, context={"bot": bot})
         await dp.feed_update(bot, update)
@@ -34,6 +41,7 @@ async def startup():
 
 @app.on_event("shutdown")
 async def shutdown():
-    await bot.delete_webhook()
+    # Не удаляем webhook при штатном перезапуске Render:
+    # Telegram должен продолжать отправлять обновления на тот же URL.
     await bot.session.close()
     logger.info("Vanilla Brawl остановлен.")
