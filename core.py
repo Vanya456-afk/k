@@ -196,6 +196,30 @@ players = {}
 battles = {}
 
 
+def battle_text(battle):
+    """Формирует актуальное состояние боя для Telegram."""
+    mode = MODES.get(battle.get("mode"), {})
+    brawler = battle.get("brawler", {})
+    allies = battle.get("allies", [])
+    lines = [
+        f"🎮 Режим: <b>{html.escape(str(mode.get('name', 'Бой')))}</b>",
+        f"🥊 Боец: <b>{html.escape(str(brawler.get('name', 'Неизвестно')))}</b>",
+        "",
+        f"❤️ Твоё здоровье: <b>{max(0, int(battle.get('hp', 0)))}/{int(brawler.get('health', 0))}</b>",
+        f"👾 Здоровье врага: <b>{max(0, int(battle.get('enemy_hp', 0)))}</b>",
+        f"💥 Урон: <b>{int(brawler.get('damage', 0))}</b>",
+        f"✨ Супер: {'использован' if battle.get('super_used') else 'готов'}",
+    ]
+    if allies:
+        lines.extend(["", "<b>Напарники:</b>"])
+        for ally in allies:
+            lines.append(
+                f"👥 {html.escape(str(ally.get('name', 'Боец')))} — "
+                f"❤️ {max(0, int(ally.get('hp', 0)))}"
+            )
+    return "\n".join(lines)
+
+
 def get_player(user):
     uid = user.id
     if uid not in players:

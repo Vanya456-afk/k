@@ -36,6 +36,20 @@ async def menu(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "play")
 async def play(callback: CallbackQuery):
+    uid = callback.from_user.id
+    # Если прошлый бой не завершён, возвращаем игрока в него,
+    # а не предлагаем начать второй бой поверх первого.
+    if uid in battles:
+        await replace_screen(
+            callback.message,
+            "⚔️ <b>У ТЕБЯ УЖЕ ИДЁТ БОЙ!</b>\n\n"
+            + battle_text(battles[uid])
+            + "\n\nПродолжай сражение или нажми «Сдаться», чтобы начать заново.",
+            battle_keyboard(), None
+        )
+        await callback.answer("Вернул тебя в активный бой.")
+        return
+
     await replace_screen(
         callback.message,
         "🎮 <b>ВЫБОР РЕЖИМА</b>\n\nВыбери режим, в котором хочешь сразиться!",
