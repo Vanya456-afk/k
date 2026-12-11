@@ -1,4 +1,5 @@
 import os
+import json
 import random
 import logging
 import hmac
@@ -208,6 +209,46 @@ STAR_DROPS = {
 
 players = {}
 battles = {}
+
+# PostgreSQL — постоянное хранилище прогресса игроков.
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+db_pool = None
+
+async def init_database():
+    global db_pool
+    if not DATABASE_URL:
+        raise RuntimeError("Не задан DATABASE_URL. Создай PostgreSQL на Render и добавь Internal Database URL.")
+    import asyncpg
+    db_pool = await asyncpg.create_pool(dsn=DATABASE_URL, min_size=1, max_size=5, command_timeout=15)
+    async with db_pool.acquire() as conn:
+        await conn.execute("CREATE TABLE IF NOT EXISTS players (user_id BIGINT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())")
+        rows = await conn.fetch("SELECT user_id, data FROM players")
+    loaded = 0
+    for row in rows:
+        data = row["data"]
+        if isinstance(data, str):
+            data = json.loads(data)
+        players[int(row["user_id"])] = data
+        loaded += 1
+    logger.info("PostgreSQL подключён. Загружено игроков: %s", loaded)
+
+async def save_player(user_id):
+    if db_pool is None:
+        raise RuntimeError("База данных ещё не подключена.")
+    player = players.get(int(user_id))
+    if player is None:
+        return
+    payload = json.dumps(player, ensure_ascii=False, separators=(",", ":"))
+    async with db_pool.acquire() as conn:
+        await conn.execute("INSERT INTO players (user_id, data, updated_at) VALUES ($1, $2::jsonb, NOW()) ON CONFLICT (user_id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()", int(user_id), payload)
+
+async def close_database():
+    global db_pool
+    if db_pool is not None:
+        await db_pool.close()
+        db_pool = None
+
+# В группах каждое игровое меню закрепляется за создавшим его игроком.
 
 # В группах каждое игровое меню закрепляется за создавшим его игроком.
 screen_owners = {}
