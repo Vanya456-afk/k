@@ -19,7 +19,7 @@ from aiogram.filters import CommandStart
 from aiogram.exceptions import TelegramBadRequest
 
 # =========================================================
-# VANILLA BRAWL — beta version (in-memory storage, no DB)
+# VANILLA BRAWL — release version (PostgreSQL player storage)
 # =========================================================
 
 logging.basicConfig(level=logging.INFO)
@@ -217,7 +217,8 @@ db_pool = None
 async def init_database():
     global db_pool
     if not DATABASE_URL:
-        raise RuntimeError("Не задан DATABASE_URL. Создай PostgreSQL на Render и добавь Internal Database URL.")
+        logger.warning("DATABASE_URL не задан: бот временно работает без сохранения прогресса.")
+        return
     import asyncpg
     db_pool = await asyncpg.create_pool(dsn=DATABASE_URL, min_size=1, max_size=5, command_timeout=15)
     async with db_pool.acquire() as conn:
@@ -234,7 +235,8 @@ async def init_database():
 
 async def save_player(user_id):
     if db_pool is None:
-        raise RuntimeError("База данных ещё не подключена.")
+        logger.error("Прогресс игрока %s НЕ сохранён: DATABASE_URL не настроен.", user_id)
+        return
     player = players.get(int(user_id))
     if player is None:
         return
@@ -247,8 +249,6 @@ async def close_database():
     if db_pool is not None:
         await db_pool.close()
         db_pool = None
-
-# В группах каждое игровое меню закрепляется за создавшим его игроком.
 
 # В группах каждое игровое меню закрепляется за создавшим его игроком.
 screen_owners = {}
