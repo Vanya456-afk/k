@@ -211,7 +211,7 @@ async def daily_shop(callback: CallbackQuery):
     rows = []
     if not claimed:
         rows.append([InlineKeyboardButton(text=f"Купить за {price} 🪙", callback_data="dailyshop:buy")])
-    rows.append([InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")])
+    rows.append([InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")])
     p["daily_shop_offer"] = {"kind": kind, "label": label, "price": price, "amount": amount, "field": field, "date": today}
     await replace_screen(callback.message,
         f"🔥 <b>АКЦИИ ДНЯ</b>\n\nАкция дня: <b>{label}</b>\nЦена: {price} 🪙\n\n" +
@@ -226,7 +226,7 @@ async def daily_shop_buy(callback: CallbackQuery):
     today = str(date.today())
     offer = p.get("daily_shop_offer")
     if p.get("daily_shop_date") == today and p.get("daily_shop_claimed", False):
-        await callback.answer("Сегодня ты уже покупал сегодня.", show_alert=True); return
+        await callback.answer("Сегодня ты уже покупал.", show_alert=True); return
     if not offer or offer.get("date") != today:
         await callback.answer("Предложение обновилось. Открой акции дня заново.", show_alert=True); return
     if p.get("coins", 0) < offer["price"]:
