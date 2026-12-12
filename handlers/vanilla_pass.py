@@ -16,7 +16,7 @@ async def vpass_open(callback: CallbackQuery):
         "Опыт начисляется только за выполнение квестов, а не за сами бои.\n"
         f"До следующего уровня: {PASS_LEVEL_XP - xp % PASS_LEVEL_XP} XP."
     )
-    await replace_screen(callback.message, text, pass_keyboard(p), None)
+    await replace_screen(callback.message, text, pass_keyboard(p), "vanilla_pass")
     await callback.answer()
 
 
