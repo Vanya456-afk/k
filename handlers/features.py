@@ -248,7 +248,7 @@ async def daily_gift(callback: CallbackQuery):
     if p.get("daily_gift_date") == today:
         await replace_screen(callback.message,
             f"🎁 <b>ЕЖЕДНЕВНЫЙ ПОДАРОК</b>\n\nТы уже забрал подарок сегодня.\n🔥 Серия входов: {p.get('daily_gift_streak', 0)} дней.",
-            back_keyboard(), "menu")
+            back_keyboard("shop"), "shop")
         await callback.answer(); return
     yesterday = str(date.fromordinal(date.today().toordinal() - 1))
     streak = p.get("daily_gift_streak", 0) + 1 if p.get("daily_gift_date") == yesterday else 1
@@ -258,8 +258,8 @@ async def daily_gift(callback: CallbackQuery):
     p["daily_gift_streak"] = streak
     await replace_screen(callback.message,
         f"🎉 <b>ПОДАРОК ПОЛУЧЕН!</b>\n\n🪙 +{reward} монет\n🔥 Серия входов: {streak} дней.",
-        back_keyboard(), "menu")
-    await callback.answer("Подарок получен!")
+        back_keyboard("shop"), "shop")
+    await callback.answer("Награда получена!")
 
 
 @dp.callback_query(F.data == "vanillaid")
