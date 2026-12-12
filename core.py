@@ -49,6 +49,9 @@ IMAGES = {
     "fighters": ROOT / "brawlers.png",
     "profile": ROOT / "profile.png",
     "rating": ROOT / "leaderboard.png",
+    "vanilla_pass": ROOT / "images" / "vanilla_pass.jpg",
+    "trophy_road": ROOT / "images" / "trophy_road.jpg",
+    "mode_select": ROOT / "images" / "mode_select.jpg",
 }
 
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
