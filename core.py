@@ -327,6 +327,7 @@ def get_player(user):
 
         }
     players[uid]["name"] = user.first_name or "Игрок"
+    players[uid]["username"] = (user.username or "").lower()
     return players[uid]
 
 
