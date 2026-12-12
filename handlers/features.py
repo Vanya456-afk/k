@@ -138,9 +138,9 @@ async def mastery_claim(callback: CallbackQuery):
 
     await replace_screen(
         callback.message,
-        f"🎉 <b>НАГРАДА МАСТЕРСТВА ПОЛУЧЕНА!</b>\\n\\n"
-        f"🥊 Боец: <b>{BRAWLERS[key]['name']}</b>\\n"
-        f"🏅 Мастерство: {points}\\n"
+        f"🎉 <b>НАГРАДА МАСТЕРСТВА ПОЛУЧЕНА!</b>\n\n"
+        f"🥊 Боец: <b>{BRAWLERS[key]['name']}</b>\n"
+        f"🏅 Мастерство: {points}\n"
         f"🎁 Награда: <b>{reward['label']}</b>",
         mastery_keyboard(p, key), "fighters"
     )
@@ -169,7 +169,7 @@ async def mastery_screen(callback: CallbackQuery):
     lines.append("За каждую победу этим бойцом начисляется +20 мастерства.")
     await replace_screen(
         callback.message,
-        "🏅 <b>МАСТЕРСТВО БОЙЦА</b>\\n\\n" + "\\n".join(lines),
+        "🏅 <b>МАСТЕРСТВО БОЙЦА</b>\n\n" + "\n".join(lines),
         mastery_keyboard(p, key), "fighters"
     )
     await callback.answer()
