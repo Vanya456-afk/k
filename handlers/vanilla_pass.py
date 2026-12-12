@@ -40,13 +40,19 @@ async def vpass_quests(callback: CallbackQuery):
 @dp.callback_query(F.data == "vpass:rewards")
 async def vpass_rewards(callback: CallbackQuery):
     p = get_player(callback.from_user)
-    text = (
-        "🎁 <b>НАГРАДЫ СЕЗОНА</b>\n\n"
-        "25 уровень:\n• Бесплатная дорожка — Омегаящик\n• Vanilla Plus — Кольт\n\n"
-        "50 уровень:\n• Бесплатная дорожка — Осьминог Фэнг; если Фэнг уже открыт — скин «Колдунья Шелли», если он уже есть — легендарный боец. Если все легендарные бойцы открыты — 5000 монет.\n"
-        "• Vanilla Plus — эксклюзивный скин «Корсар Кольт»\n\n"
-        "Оба скина сезона эксклюзивные. После 50 уровня идут бонусные уровни."
-    )
+    track_lines = ["🎁 <b>НАГРАДЫ VANILLA PASS</b>", "", "Бесплатная дорожка и награды Vanilla Plus:"]
+    for milestone, tracks in PASS_TRACK_REWARDS.items():
+        free_label = tracks["free"][2]
+        plus_label = tracks["plus"][2]
+        status = "✅" if pass_level(p) >= milestone else "🔒"
+        track_lines.append(f"{status} Уровень {milestone}: 🎁 {free_label} · ⭐ {plus_label}")
+    track_lines.extend([
+        "",
+        "25 уровень: бесплатная дорожка — Омегаящик; Plus — Кольт.",
+        "50 уровень: бесплатная дорожка — Осьминог Фэнг или альтернативная награда; Plus — эксклюзивный скин «Корсар Кольт».",
+        "После 50 уровня доступны бонусные уровни."
+    ])
+    text = "\n".join(track_lines)
     await replace_screen(callback.message, text, pass_rewards_keyboard(p), None)
     await callback.answer()
 
@@ -132,6 +138,45 @@ async def vpass_payment(message: Message):
         "⭐ Vanilla Plus активирован навсегда для этого сезона!\n"
         "Теперь тебе доступны награды платной дорожки Vanilla Pass."
     )
+
+
+@dp.callback_query(F.data.startswith("vpass:claim:"))
+async def vpass_claim_track_reward(callback: CallbackQuery):
+    parts = callback.data.split(":")
+    if len(parts) != 4:
+        await callback.answer("Неверная награда.", show_alert=True)
+        return
+    try:
+        milestone = int(parts[2])
+    except ValueError:
+        await callback.answer("Неверный уровень.", show_alert=True)
+        return
+    track = parts[3]
+    reward = PASS_TRACK_REWARDS.get(milestone, {}).get(track)
+    if reward is None or track not in ("free", "plus"):
+        await callback.answer("Награда не найдена.", show_alert=True)
+        return
+    p = get_player(callback.from_user)
+    if pass_level(p) < milestone:
+        await callback.answer(f"Сначала достигни {milestone}-го уровня.", show_alert=True)
+        return
+    if track == "plus" and not p.get("pass_plus"):
+        await callback.answer("Эта награда доступна только с Vanilla Plus.", show_alert=True)
+        return
+    claim_id = f"{milestone}:{track}"
+    claimed = p.setdefault("pass_track_claimed", [])
+    if claim_id in claimed:
+        await callback.answer("Эта награда уже получена.", show_alert=True)
+        return
+    kind, amount, label = reward
+    pass_give(p, kind, amount)
+    claimed.append(claim_id)
+    await replace_screen(
+        callback.message,
+        f"🎉 <b>НАГРАДА ПОЛУЧЕНА!</b>\n\nУровень: <b>{milestone}</b>\nНаграда: <b>{label}</b>",
+        pass_rewards_keyboard(p), None
+    )
+    await callback.answer("Награда получена!")
 
 
 @dp.callback_query(F.data == "vpass:claim25free")
