@@ -7,4 +7,5 @@ from . import boxes
 from . import battles
 from . import vanilla_pass
 from . import features
+from . import admin
 from . import common
