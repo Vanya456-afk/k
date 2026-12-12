@@ -64,7 +64,6 @@ def santa_admin_keyboard(status):
         rows.append([InlineKeyboardButton(text="🟢 Открыть регистрацию", callback_data="santa:open")])
     elif status == "open":
         rows.append([InlineKeyboardButton(text="🔒 Закрыть регистрацию", callback_data="santa:close")])
-        rows.append([InlineKeyboardButton(text="🎲 Провести распределение", callback_data="santa:draw")])
     elif status == "ready":
         rows.append([InlineKeyboardButton(text="🎲 Провести распределение", callback_data="santa:draw")])
     elif status == "drawn":
