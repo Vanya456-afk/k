@@ -65,6 +65,8 @@ def santa_admin_keyboard(status):
     elif status == "open":
         rows.append([InlineKeyboardButton(text="🔒 Закрыть регистрацию", callback_data="santa:close")])
         rows.append([InlineKeyboardButton(text="🎲 Провести распределение", callback_data="santa:draw")])
+    elif status == "ready":
+        rows.append([InlineKeyboardButton(text="🎲 Провести распределение", callback_data="santa:draw")])
     elif status == "drawn":
         rows.append([InlineKeyboardButton(text="🏁 Завершить событие", callback_data="santa:finish")])
     return kb(rows)
@@ -114,6 +116,8 @@ async def santa_command(message: Message):
             + ("✅ Ты уже участвуешь!" if joined else "Нажми кнопку, чтобы присоединиться."),
             reply_markup=None if joined else santa_user_keyboard()
         )
+    elif state["status"] == "ready":
+        await message.answer("🎅 Регистрация закрыта. Скоро будет проведено распределение!")
     else:
         await message.answer("🎅 Распределение уже проведено. Проверь сообщения от бота!")
 
@@ -159,11 +163,11 @@ async def santa_admin_actions(callback: CallbackQuery):
         elif action == "close":
             if state["status"] != "open":
                 await callback.answer("Регистрация не открыта.", show_alert=True); return
-            state["status"] = "closed"
+            state["status"] = "ready"
             await save_santa(state)
-            result = "🔒 Регистрация закрыта."
+            result = "🔒 Регистрация закрыта. Теперь можно провести распределение."
         elif action == "draw":
-            if state["status"] != "open" or len(state["participants"]) < 2:
+            if state["status"] != "ready" or len(state["participants"]) < 2:
                 await callback.answer("Нужно минимум 2 участника и открытая регистрация.", show_alert=True); return
             ids = list(state["participants"])
             recipients = ids[:]
