@@ -121,6 +121,39 @@ async def santa_command(message: Message):
     else:
         await message.answer("🎅 Распределение уже проведено. Проверь сообщения от бота!")
 
+@dp.callback_query(F.data == "santa:screen")
+async def santa_screen(callback: CallbackQuery):
+    if callback.message.chat.type != "private":
+        await callback.answer("Открой личный чат с ботом, чтобы участвовать.", show_alert=True)
+        return
+    state = await load_santa()
+    if state is None:
+        await callback.answer("Тайный Санта пока недоступен: не подключена PostgreSQL.", show_alert=True)
+        return
+    if callback.from_user.id == ADMIN_ID:
+        await santa_admin_screen(callback.message)
+        await callback.answer()
+        return
+    uid = callback.from_user.id
+    if state["status"] == "open":
+        if uid in state["participants"]:
+            text_value = "🎅 Ты уже зарегистрирован! Жди закрытия регистрации и распределения."
+            markup = None
+        else:
+            text_value = "🎅 <b>ТАЙНЫЙ САНТА VANILLA BRAWL</b>\\n\\nКаждый участник получает один бесплатный подарок для отправки случайному игроку. Монеты и гемы тратить не нужно. Бойцов в подарках нет."
+            markup = santa_user_keyboard()
+    elif state["status"] == "ready":
+        text_value = "🔒 Регистрация закрыта. Скоро будет распределение!"
+        markup = None
+    elif state["status"] == "drawn":
+        text_value = "🎁 Распределение проведено! Проверь личные сообщения от бота."
+        markup = None
+    else:
+        text_value = "🎅 Регистрация в Тайного Санту пока не открыта."
+        markup = None
+    await callback.message.answer(text_value, reply_markup=markup)
+    await callback.answer()
+
 @dp.callback_query(F.data == "santa:join")
 async def santa_join(callback: CallbackQuery):
     if callback.message.chat.type != "private":
@@ -142,7 +175,7 @@ async def santa_join(callback: CallbackQuery):
     await callback.message.edit_text("🎅 Ты зарегистрирован в Тайном Санте! Когда распределение будет готово, бот пришлёт имя игрока, которому ты отправишь бесплатный подарок.")
     await callback.answer("Ты участвуешь!")
 
-@dp.callback_query(F.data.startswith("santa:") & (F.data != "santa:join") & ~F.data.startswith("santa:gift:"))
+@dp.callback_query(F.data.in_({"santa:open", "santa:close", "santa:draw", "santa:finish"}))
 async def santa_admin_actions(callback: CallbackQuery):
     if callback.from_user.id != ADMIN_ID:
         await callback.answer("Нет доступа.", show_alert=True)
