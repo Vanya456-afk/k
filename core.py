@@ -480,7 +480,19 @@ def boxes_keyboard(uid=None):
             text=f"🎁 {data['name']} — {data['price']} 🪙",
             callback_data=f"box:{key}"
         )])
-    rows.append([InlineKeyboardButton(text="🎁 Открыть бонусный омегаящик", callback_data="box:bonus_omega")])
+    inventory = [
+        ("small_boxes", "bonus_small", "Малый ящик"),
+        ("big_boxes", "bonus_big", "Большой ящик"),
+        ("mega_boxes", "bonus_mega", "Мегаящик"),
+        ("omega_boxes", "bonus_omega", "Омегаящик"),
+    ]
+    for field, callback, label in inventory:
+        count = p.get(field, 0)
+        if count > 0:
+            rows.append([InlineKeyboardButton(
+                text=f"🎁 Открыть {label} бесплатно ×{count}",
+                callback_data=f"box:{callback}"
+            )])
     rows.append([InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")])
     rows.append([InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")])
     return kb(rows)
