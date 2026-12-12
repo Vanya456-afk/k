@@ -472,6 +472,7 @@ def stardrop_keyboard():
 def upgrade_keyboard(uid, key):
     return kb([
         [InlineKeyboardButton(text="⬆️ Улучшить бойца", callback_data=f"upgrade:{key}")],
+        [InlineKeyboardButton(text="🏅 Мастерство бойца", callback_data=f"mastery:{key}")],
         [InlineKeyboardButton(text="⬅️ К бойцам", callback_data="fighters")],
         [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")],
     ])
