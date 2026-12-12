@@ -386,7 +386,6 @@ def main_keyboard():
         [InlineKeyboardButton(text="🌟 Путь к славе", callback_data="trophyroad")],
         [InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos")],
-        [InlineKeyboardButton(text="❓ Помощь", callback_data="help")],
     ])
 
 
