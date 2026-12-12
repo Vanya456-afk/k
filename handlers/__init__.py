@@ -8,4 +8,5 @@ from . import battles
 from . import vanilla_pass
 from . import features
 from . import admin
+from . import secret_santa
 from . import common
