@@ -11,7 +11,7 @@ async def shop(callback: CallbackQuery):
         f"Твой баланс: <b>{p['coins']} 🪙</b>\n"
         f"Гемы: <b>{p['gems']} 💎</b>\n"
         f"Очки силы: {p['power_points']} 💪\n\n"
-        "Покупай бойцов, ящики, старр-дропы и специальные предложения релиза!"
+        "Покупай ящики, старр-дропы, скины и специальные предложения!"
     )
     await replace_screen(callback.message, text, shop_keyboard(callback.from_user.id), "shop")
     await callback.answer()
@@ -153,7 +153,7 @@ async def choose_title(callback: CallbackQuery):
         await callback.answer("Титул не найден.", show_alert=True); return
     p["title"] = title
     rows = [[InlineKeyboardButton(text=("✅ " if p["title"] == t else "🏷 ") + t, callback_data=f"title:{i}")] for i, t in enumerate(p["titles"])]
-    rows.append([InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")])
+    rows.append([InlineKeyboardButton(text="⬅️ В профиль", callback_data="profile")])
     await replace_screen(callback.message, f"🏷 Титул установлен: <b>{html.escape(title)}</b>", kb(rows), "profile")
     await callback.answer("Титул выбран!")
 
