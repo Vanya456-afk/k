@@ -109,16 +109,31 @@ async def buy_stardrop(callback: CallbackQuery):
 @dp.callback_query(F.data == "trophyroad")
 async def trophyroad(callback: CallbackQuery):
     p = get_player(callback.from_user)
-    fang_status = "✅ Получен" if "fang" in p["owned"] else ("🎁 Можно получить!" if p["trophies"] >= 1000 else "🔒 Не открыто")
-    crow_status = "✅ Получен" if "crow" in p["owned"] else ("🎁 Можно получить!" if p["trophies"] >= 2000 else "🔒 Не открыто")
-    text = (
-        "🏆 <b>ПУТЬ К СЛАВЕ</b>\n\n"
-        f"Твои кубки: <b>{p['trophies']}</b>\n\n"
-        f"🥊 <b>1000 кубков — Фэнг</b>\n{fang_status}\n\n"
-        f"🐦 <b>2000 кубков — Ворон</b>\n{crow_status}\n\n"
-        "Награды выдаются автоматически при достижении нужного количества кубков."
-    )
-    await replace_screen(callback.message, text, back_keyboard(), "trophy_road")
+    unlocked_messages = unlock_trophy_road(p)
+    milestones = [
+        (100, "100 монет"), (250, "100 очков силы"), (500, "5 гемов"),
+        (750, "Малый ящик"), (1000, "Фэнг"), (1250, "250 монет"),
+        (1500, "10 гемов"), (1750, "Большой ящик"), (2000, "Ворон"),
+        (2500, "500 монет"), (3000, "15 гемов"), (4000, "Мегаящик"),
+        (5000, "Омегаящик"),
+    ]
+    claimed = p.setdefault("claimed_road", [])
+    lines = [
+        "🏆 <b>ПУТЬ К СЛАВЕ</b>",
+        "",
+        f"Твои кубки: <b>{p.get('trophies', 0)}</b>",
+        "",
+        "<b>Награды за кубки:</b>",
+    ]
+    for threshold, reward in milestones:
+        reward_id = f"reward_{threshold}"
+        status = "✅" if reward_id in claimed or (threshold == 1000 and "fang" in claimed) or (threshold == 2000 and "crow" in claimed) else "🔒"
+        lines.append(f"{status} <b>{threshold}</b> кубков — {reward}")
+    if unlocked_messages:
+        lines.extend(["", "🎉 <b>Новые награды:</b>"])
+        lines.extend(unlocked_messages)
+    lines.extend(["", "Награды за достигнутые рубежи выдаются автоматически."])
+    await replace_screen(callback.message, "\n".join(lines), back_keyboard(), "trophy_road")
     await callback.answer()
 
 
