@@ -67,20 +67,112 @@ async def skin_equip(callback: CallbackQuery):
     await callback.answer("Скин надет!")
 
 
-@dp.callback_query(F.data == "mastery")
-async def mastery_screen(callback: CallbackQuery):
-    p = get_player(callback.from_user)
-    mastery = p.setdefault("mastery", {})
-    rows = []
-    for key in p.get("owned", []):
-        points = mastery.get(key, 0)
-        tier = min(3, points // 100)
-        label = ("Бронза", "Серебро", "Золото", "Золото")[tier]
-        rows.append(f"🥊 {BRAWLERS[key]['name']}: <b>{points}</b> очков · {label}")
-    text = "🏅 <b>МАСТЕРСТВО БОЙЦОВ</b>\n\nЗа каждую победу выбранный боец получает +20 мастерства.\n\n" + "\n".join(rows)
-    await replace_screen(callback.message, text, back_keyboard(), "fighters")
-    await callback.answer()
+MASTERY_REWARDS = {
+    100: {"label": "200 монет", "coins": 200},
+    300: {"label": "50 очков силы", "power_points": 50},
+    500: {"label": "30 гемов", "gems": 30},
+    1000: {"label": "Титул «Мастер бойца»", "title": True},
+    2000: {"label": "500 монет + 100 гемов", "coins": 500, "gems": 100},
+}
 
+
+def mastery_keyboard(player, key):
+    points = player.setdefault("mastery", {}).get(key, 0)
+    claimed = player.setdefault("mastery_claimed", {}).setdefault(key, [])
+    rows = []
+    for threshold, reward in MASTERY_REWARDS.items():
+        if threshold not in claimed and points >= threshold:
+            rows.append([InlineKeyboardButton(
+                text=f"🎁 Забрать награду · {threshold}",
+                callback_data=f"mastery:claim:{key}:{threshold}"
+            )])
+    rows.append([InlineKeyboardButton(text="⬅️ К бойцу", callback_data=f"select:{key}")])
+    rows.append([InlineKeyboardButton(text="⬅️ К бойцам", callback_data="fighters")])
+    return kb(rows)
+
+
+@dp.callback_query(F.data.startswith("mastery:claim:"))
+async def mastery_claim(callback: CallbackQuery):
+    parts = callback.data.split(":")
+    if len(parts) != 4:
+        await callback.answer("Неверная награда.", show_alert=True)
+        return
+    _, _, key, raw_threshold = parts
+    if key not in BRAWLERS:
+        await callback.answer("Боец не найден.", show_alert=True)
+        return
+    try:
+        threshold = int(raw_threshold)
+    except ValueError:
+        await callback.answer("Неверная награда.", show_alert=True)
+        return
+    reward = MASTERY_REWARDS.get(threshold)
+    if reward is None:
+        await callback.answer("Награда не найдена.", show_alert=True)
+        return
+
+    p = get_player(callback.from_user)
+    if key not in p.get("owned", []):
+        await callback.answer("Этот боец ещё не открыт.", show_alert=True)
+        return
+    points = p.setdefault("mastery", {}).get(key, 0)
+    claimed = p.setdefault("mastery_claimed", {}).setdefault(key, [])
+    if threshold in claimed:
+        await callback.answer("Эта награда уже получена.", show_alert=True)
+        return
+    if points < threshold:
+        await callback.answer(f"Нужно {threshold} очков мастерства.", show_alert=True)
+        return
+
+    if reward.get("coins"):
+        p["coins"] = p.get("coins", 0) + reward["coins"]
+    if reward.get("gems"):
+        p["gems"] = p.get("gems", 0) + reward["gems"]
+    if reward.get("power_points"):
+        p["power_points"] = p.get("power_points", 0) + reward["power_points"]
+    if reward.get("title"):
+        title = f"Мастер {BRAWLERS[key]['name']}"
+        if title not in p.setdefault("titles", ["Новичок"]):
+            p["titles"].append(title)
+    claimed.append(threshold)
+
+    await replace_screen(
+        callback.message,
+        f"🎉 <b>НАГРАДА МАСТЕРСТВА ПОЛУЧЕНА!</b>\\n\\n"
+        f"🥊 Боец: <b>{BRAWLERS[key]['name']}</b>\\n"
+        f"🏅 Мастерство: {points}\\n"
+        f"🎁 Награда: <b>{reward['label']}</b>",
+        mastery_keyboard(p, key), "fighters"
+    )
+    await callback.answer("Награда получена!")
+
+
+@dp.callback_query(F.data.startswith("mastery:"))
+async def mastery_screen(callback: CallbackQuery):
+    key = callback.data.split(":", 1)[1]
+    p = get_player(callback.from_user)
+    if key not in BRAWLERS or key not in p.get("owned", []):
+        await callback.answer("Боец не найден.", show_alert=True)
+        return
+    points = p.setdefault("mastery", {}).get(key, 0)
+    claimed = p.setdefault("mastery_claimed", {}).setdefault(key, [])
+    lines = [
+        f"🥊 Боец: <b>{BRAWLERS[key]['name']}</b>",
+        f"🏅 Очки мастерства: <b>{points}</b>",
+        "",
+        "<b>Награды мастерства:</b>",
+    ]
+    for threshold, reward in MASTERY_REWARDS.items():
+        status = "✅ Получено" if threshold in claimed else ("🎁 Доступно" if points >= threshold else "🔒")
+        lines.append(f"{status} · {threshold} очков — {reward['label']}")
+    lines.append("")
+    lines.append("За каждую победу этим бойцом начисляется +20 мастерства.")
+    await replace_screen(
+        callback.message,
+        "🏅 <b>МАСТЕРСТВО БОЙЦА</b>\\n\\n" + "\\n".join(lines),
+        mastery_keyboard(p, key), "fighters"
+    )
+    await callback.answer()
 
 @dp.callback_query(F.data == "achievements")
 async def achievements_screen(callback: CallbackQuery):
@@ -167,7 +259,7 @@ async def promo_redeem_message(message: Message):
     uid = message.from_user.id
     promo_input_users.discard(uid)
     p = get_player(message.from_user)
-    code = (message.text or "").strip().upper()
+    code = " ".join((message.text or "").upper().split())
 
     if not code:
         await message.answer("Отправь текст промокода.")
