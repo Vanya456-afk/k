@@ -1,5 +1,6 @@
 # Админ-панель Vanilla Brawl — доступ только владельцу.
 from core import *
+from aiogram.filters import Command
 
 ADMIN_ID = 7844240869
 admin_sessions = {}
