@@ -465,7 +465,7 @@ def shop_keyboard(uid):
         [InlineKeyboardButton(text="🎁 Купить ящики", callback_data="boxes")],
         [InlineKeyboardButton(text="🌟 Купить старр-дропы", callback_data="stardrops")],
         [InlineKeyboardButton(text="🎨 Скины", callback_data="shop:skins")],
-        [InlineKeyboardButton(text="🎉 Спецпредложения", callback_data="offers")],
+        [InlineKeyboardButton(text="🔥 Специальные акции", callback_data="special_actions")],
         [InlineKeyboardButton(text="🔥 Акции дня", callback_data="dailyshop")],
         [InlineKeyboardButton(text="🎁 Ежедневные награды", callback_data="dailygift")],
     ]
