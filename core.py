@@ -163,6 +163,11 @@ BRAWLERS = {
         "health": 1150, "damage": 220, "price": 0,
         "description": "Музыкальная звезда с мощными атаками."
     },
+    "maisie": {
+        "name": "Мэйси", "rarity": "Эпический",
+        "health": 1250, "damage": 210, "price": 0,
+        "description": "Меткий боец с мощными дальними атаками."
+    },
 }
 
 # ------------------------- РЕЖИМЫ -------------------------
@@ -379,14 +384,10 @@ def main_keyboard():
         [InlineKeyboardButton(text="🎁 Ящики", callback_data="boxes"),
          InlineKeyboardButton(text="🏆 Списки лидеров", callback_data="rating")],
         [InlineKeyboardButton(text="🌟 Путь к славе", callback_data="trophyroad")],
-        [InlineKeyboardButton(text="🏷 Титулы", callback_data="titles")],
-        [InlineKeyboardButton(text="🎨 Скины", callback_data="skins"),
-         InlineKeyboardButton(text="🏅 Мастерство", callback_data="mastery")],
-        [InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
-        [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos"),
-         InlineKeyboardButton(text="🛍 Магазин дня", callback_data="dailyshop")],
+        [InlineKeyboardButton(text="🏅 Мастерство", callback_data="mastery"),
+         InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
+        [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos")],
         [InlineKeyboardButton(text="🎁 Ежедневный подарок", callback_data="dailygift")],
-        [InlineKeyboardButton(text="🪪 Vanilla ID", callback_data="vanillaid")],
     ])
 
 
@@ -421,8 +422,10 @@ def fighters_keyboard(uid):
         b = BRAWLERS[key]
         mark = "✅ " if p["fighter"] == key else ""
         level = p["levels"].get(key, 1)
+        mastery = p.setdefault("mastery", {}).get(key, 0)
+        tier = "Бронза" if mastery < 100 else ("Серебро" if mastery < 200 else "Золото")
         rows.append([InlineKeyboardButton(
-            text=f"{mark}{b['name']} · ур. {level}",
+            text=f"{mark}{b['name']} · ур. {level} · 🏅 {tier} {mastery}",
             callback_data=f"select:{key}"
         )])
     rows.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="menu")])
@@ -434,14 +437,10 @@ def shop_keyboard(uid):
     rows = [
         [InlineKeyboardButton(text="🎁 Купить ящики", callback_data="boxes")],
         [InlineKeyboardButton(text="🌟 Купить старр-дропы", callback_data="stardrops")],
+        [InlineKeyboardButton(text="🎨 Скины", callback_data="shop:skins")],
         [InlineKeyboardButton(text="🎉 Спецпредложения", callback_data="offers")],
+        [InlineKeyboardButton(text="🔥 Акции дня", callback_data="dailyshop")],
     ]
-    for key, b in BRAWLERS.items():
-        if key not in p["owned"] and b["price"] > 0:
-            rows.append([InlineKeyboardButton(
-                text=f"🥊 {b['name']} — {b['price']} 🪙",
-                callback_data=f"buy:{key}"
-            )])
     rows.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="menu")])
     return kb(rows)
 
