@@ -480,6 +480,7 @@ def boxes_keyboard(uid=None):
             text=f"🎁 {data['name']} — {data['price']} 🪙",
             callback_data=f"box:{key}"
         )])
+    player = players.get(int(uid), {}) if uid is not None else {}
     inventory = [
         ("small_boxes", "bonus_small", "Малый ящик"),
         ("big_boxes", "bonus_big", "Большой ящик"),
@@ -487,7 +488,7 @@ def boxes_keyboard(uid=None):
         ("omega_boxes", "bonus_omega", "Омегаящик"),
     ]
     for field, callback, label in inventory:
-        count = p.get(field, 0)
+        count = player.get(field, 0)
         if count > 0:
             rows.append([InlineKeyboardButton(
                 text=f"🎁 Открыть {label} бесплатно ×{count}",
