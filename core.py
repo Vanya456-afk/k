@@ -350,6 +350,21 @@ def get_brawler(user_id):
     return fighter_stats(players[user_id])
 
 
+TROPHY_ROAD_REWARDS = {
+    100: ("coins", 100, "100 монет"),
+    250: ("power_points", 100, "100 очков силы"),
+    500: ("gems", 5, "5 гемов"),
+    750: ("small_box", 1, "Малый ящик"),
+    1250: ("coins", 250, "250 монет"),
+    1500: ("gems", 10, "10 гемов"),
+    1750: ("big_box", 1, "Большой ящик"),
+    2500: ("coins", 500, "500 монет"),
+    3000: ("gems", 15, "15 гемов"),
+    4000: ("mega_box", 1, "Мегаящик"),
+    5000: ("omega_box", 1, "Омегаящик"),
+}
+
+
 def trophy_road_rewards(player):
     rewards = []
     for threshold, key in ((1000, "fang"), (2000, "crow")):
@@ -360,11 +375,19 @@ def trophy_road_rewards(player):
 
 def unlock_trophy_road(player):
     messages = []
+    claimed = player.setdefault("claimed_road", [])
+    for threshold, (kind, amount, label) in TROPHY_ROAD_REWARDS.items():
+        reward_id = f"reward_{threshold}"
+        if player.get("trophies", 0) >= threshold and reward_id not in claimed:
+            pass_give(player, kind, amount)
+            claimed.append(reward_id)
+            messages.append(f"🏆 Путь к славе: {threshold} кубков — {label}!")
     for threshold, key in ((1000, "fang"), (2000, "crow")):
-        if player["trophies"] >= threshold and key not in player["claimed_road"]:
+        if player["trophies"] >= threshold and key not in claimed:
             if key not in player["owned"]:
                 player["owned"].append(key)
-            player["claimed_road"].append(key)
+                player.setdefault("levels", {}).setdefault(key, 1)
+            claimed.append(key)
             messages.append(f"🏆 Путь к славе: получен бравлер {BRAWLERS[key]['name']} за {threshold} кубков!")
     for threshold, title in ((100, "Новичок арены"), (500, "Боец арены"), (1500, "Легенда арены")):
         if player["trophies"] >= threshold and title not in player["titles"]:
@@ -646,15 +669,40 @@ def pass_keyboard(p):
         [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")],
     ])
 
+PASS_TRACK_REWARDS = {
+    5: {"free": ("coins", 100, "100 монет"), "plus": ("coins", 150, "150 монет")},
+    10: {"free": ("power_points", 50, "50 очков силы"), "plus": ("gems", 5, "5 гемов")},
+    15: {"free": ("gems", 3, "3 гема"), "plus": ("power_points", 150, "150 очков силы")},
+    20: {"free": ("small_box", 1, "Малый ящик"), "plus": ("big_box", 1, "Большой ящик")},
+    30: {"free": ("coins", 200, "200 монет"), "plus": ("gems", 10, "10 гемов")},
+    35: {"free": ("power_points", 100, "100 очков силы"), "plus": ("power_points", 250, "250 очков силы")},
+    40: {"free": ("gems", 5, "5 гемов"), "plus": ("mega_box", 1, "Мегаящик")},
+    45: {"free": ("mega_box", 1, "Мегаящик"), "plus": ("omega_box", 1, "Омегаящик")},
+}
+
+
 def pass_rewards_keyboard(p):
     rows = []
-    if pass_level(p) >= 25 and "25free" not in p["pass_rewards"]:
+    claimed = p.setdefault("pass_track_claimed", [])
+    level = pass_level(p)
+    for milestone, tracks in PASS_TRACK_REWARDS.items():
+        if level >= milestone and f"{milestone}:free" not in claimed:
+            rows.append([InlineKeyboardButton(
+                text=f"🎁 Забрать бесплатную награду · {milestone} ур.",
+                callback_data=f"vpass:claim:{milestone}:free"
+            )])
+        if level >= milestone and p.get("pass_plus") and f"{milestone}:plus" not in claimed:
+            rows.append([InlineKeyboardButton(
+                text=f"⭐ Забрать Plus-награду · {milestone} ур.",
+                callback_data=f"vpass:claim:{milestone}:plus"
+            )])
+    if level >= 25 and "25free" not in p["pass_rewards"]:
         rows.append([InlineKeyboardButton(text="🎁 Забрать Омегаящик (25)", callback_data="vpass:claim25free")])
-    if pass_level(p) >= 25 and p.get("pass_plus") and "25plus" not in p["pass_rewards"]:
+    if level >= 25 and p.get("pass_plus") and "25plus" not in p["pass_rewards"]:
         rows.append([InlineKeyboardButton(text="🥊 Забрать Кольта (25)", callback_data="vpass:claim25plus")])
-    if pass_level(p) >= 50 and "50free" not in p["pass_rewards"]:
+    if level >= 50 and "50free" not in p["pass_rewards"]:
         rows.append([InlineKeyboardButton(text="🏆 Забрать награду (50)", callback_data="vpass:claim50free")])
-    if pass_level(p) >= 50 and p.get("pass_plus") and "50plus" not in p["pass_rewards"]:
+    if level >= 50 and p.get("pass_plus") and "50plus" not in p["pass_rewards"]:
         rows.append([InlineKeyboardButton(text="🏴‍☠️ Забрать Корсара Кольта", callback_data="vpass:claim50plus")])
     if pass_bonus_level(p) > len(p.get("pass_bonus_claimed", [])):
         rows.append([InlineKeyboardButton(text="🎲 Получить бонусный уровень", callback_data="vpass:bonus")])
