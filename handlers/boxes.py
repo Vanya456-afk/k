@@ -14,7 +14,7 @@ async def boxes(callback: CallbackQuery):
         f"Мега: {p.get('mega_boxes', 0)} | Омега: {p.get('omega_boxes', 0)}\n\n"
         "Бонусные ящики можно открыть бесплатно."
     )
-    await replace_screen(callback.message, text, boxes_keyboard(), None)
+    await replace_screen(callback.message, text, boxes_keyboard(callback.from_user.id), None)
     await callback.answer()
 
 
@@ -69,7 +69,7 @@ async def open_box(callback: CallbackQuery):
         f"{reward}\n\n"
         f"Баланс: {p['coins']} 🪙\nОчки силы: {p['power_points']} 💪"
     )
-    await replace_screen(callback.message, text, boxes_keyboard(), None)
+    await replace_screen(callback.message, text, boxes_keyboard(callback.from_user.id), None)
     await callback.answer("Ящик открыт!")
 
 
