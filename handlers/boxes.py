@@ -9,8 +9,10 @@ async def boxes(callback: CallbackQuery):
     text = (
         "🎁 <b>ЯЩИКИ</b>\n\n"
         f"Твои монеты: {p['coins']} 🪙\n"
-        f"Бонусных омегаящиков: {p.get('omega_boxes', 0)} 🎁\n\n"
-        "Выбирай ящик. Внутри могут быть монеты, очки силы или новый боец."
+        f"Твои бонусные ящики:\n"
+        f"Малые: {p.get('small_boxes', 0)} | Большие: {p.get('big_boxes', 0)}\n"
+        f"Мега: {p.get('mega_boxes', 0)} | Омега: {p.get('omega_boxes', 0)}\n\n"
+        "Бонусные ящики можно открыть бесплатно."
     )
     await replace_screen(callback.message, text, boxes_keyboard(), None)
     await callback.answer()
@@ -35,11 +37,19 @@ async def grant_random_reward(player, coins_range, pp_range, brawler_chance):
 async def open_box(callback: CallbackQuery):
     p = get_player(callback.from_user)
     key = callback.data.split(":", 1)[1]
-    if key == "bonus_omega":
-        if p.get("omega_boxes", 0) <= 0:
-            await callback.answer("У тебя нет бонусных омегаящиков.", show_alert=True); return
-        p["omega_boxes"] -= 1
-        data = BOXES["omega"]
+    bonus_types = {
+        "bonus_small": ("small_boxes", "small"),
+        "bonus_big": ("big_boxes", "big"),
+        "bonus_mega": ("mega_boxes", "mega"),
+        "bonus_omega": ("omega_boxes", "omega"),
+    }
+    if key in bonus_types:
+        inventory_key, box_key = bonus_types[key]
+        if p.get(inventory_key, 0) <= 0:
+            await callback.answer("У тебя нет таких бонусных ящиков.", show_alert=True)
+            return
+        p[inventory_key] -= 1
+        data = BOXES[box_key]
         price = 0
     else:
         if key not in BOXES:
