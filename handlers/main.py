@@ -67,7 +67,7 @@ async def play(callback: CallbackQuery):
     await replace_screen(
         callback.message,
         "🎮 <b>ВЫБОР РЕЖИМА</b>\n\nВыбери режим, в котором хочешь сразиться!",
-        mode_keyboard(), "menu"
+        mode_keyboard(), "mode_select"
     )
     await callback.answer()
 
