@@ -98,7 +98,7 @@ async def achievements_screen(callback: CallbackQuery):
     lines = [f"{'✅' if aid in p.get('claimed_achievements', []) else ('🔓' if done else '🔒')} <b>{name}</b> — {desc}"
              for aid, name, done, desc in checks]
     await replace_screen(callback.message, "🎯 <b>ДОСТИЖЕНИЯ</b>\n\nНаграда автоматически выдаётся при выполнении.\n\n" + "\n".join(lines),
-                         back_keyboard(), "profile")
+                         back_keyboard("profile"), "profile")
     await callback.answer()
 
 
