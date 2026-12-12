@@ -194,7 +194,7 @@ async def shop_skins_screen(callback: CallbackQuery):
     lines = ["🎨 <b>СКИНЫ</b>", "", "Выбери косметический образ для бойца:", ""]
     for skin in SHOP_SKINS.values():
         lines.append(f"• <b>{skin['name']}</b> — {skin['price']} 💎")
-    await replace_screen(callback.message, "\\n".join(lines), shop_skins_keyboard(p), "shop")
+    await replace_screen(callback.message, "\n".join(lines), shop_skins_keyboard(p), "shop")
     await callback.answer()
 
 
@@ -218,7 +218,7 @@ async def shop_skin_buy(callback: CallbackQuery):
     p.setdefault("equipped_skins", {})[skin["brawler"]] = skin_id
     await replace_screen(
         callback.message,
-        f"🎉 <b>СКИН КУПЛЕН!</b>\\n\\n🎨 {skin['name']}\\n💎 Осталось: {p['gems']}",
+        f"🎉 <b>СКИН КУПЛЕН!</b>\n\n🎨 {skin['name']}\n💎 Осталось: {p['gems']}",
         shop_skins_keyboard(p),
         "shop"
     )
