@@ -138,7 +138,7 @@ async def santa_join(callback: CallbackQuery):
     await callback.message.edit_text("🎅 Ты зарегистрирован в Тайном Санте! Когда распределение будет готово, бот пришлёт имя игрока, которому ты отправишь бесплатный подарок.")
     await callback.answer("Ты участвуешь!")
 
-@dp.callback_query(F.data.startswith("santa:") & (F.data != "santa:join"))
+@dp.callback_query(F.data.startswith("santa:") & (F.data != "santa:join") & ~F.data.startswith("santa:gift:"))
 async def santa_admin_actions(callback: CallbackQuery):
     if callback.from_user.id != ADMIN_ID:
         await callback.answer("Нет доступа.", show_alert=True)
