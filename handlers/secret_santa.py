@@ -42,7 +42,7 @@ async def load_santa():
     async with db_pool.acquire() as conn:
         raw = await conn.fetchval("SELECT data FROM secret_santa WHERE id = 1")
     if not raw:
-        return dict(DEFAULT_STATE)
+        return {"status": "closed", "participants": [], "assignments": {}, "sent": {}}
     if isinstance(raw, str):
         raw = json.loads(raw)
     return raw
@@ -140,7 +140,7 @@ async def santa_screen(callback: CallbackQuery):
             text_value = "🎅 Ты уже зарегистрирован! Жди закрытия регистрации и распределения."
             markup = None
         else:
-            text_value = "🎅 <b>ТАЙНЫЙ САНТА VANILLA BRAWL</b>\\n\\nКаждый участник получает один бесплатный подарок для отправки случайному игроку. Монеты и гемы тратить не нужно. Бойцов в подарках нет."
+            text_value = "🎅 <b>ТАЙНЫЙ САНТА VANILLA BRAWL</b>\n\nКаждый участник получает один бесплатный подарок для отправки случайному игроку. Монеты и гемы тратить не нужно. Бойцов в подарках нет."
             markup = santa_user_keyboard()
     elif state["status"] == "ready":
         text_value = "🔒 Регистрация закрыта. Скоро будет распределение!"
@@ -189,8 +189,7 @@ async def santa_admin_actions(callback: CallbackQuery):
         if action == "open":
             if state["status"] != "closed":
                 await callback.answer("Сначала заверши текущее событие.", show_alert=True); return
-            state = dict(DEFAULT_STATE)
-            state["status"] = "open"
+            state = {"status": "open", "participants": [], "assignments": {}, "sent": {}}
             await save_santa(state)
             result = "🟢 Регистрация открыта! Игроки могут написать /santa."
         elif action == "close":
@@ -218,7 +217,7 @@ async def santa_admin_actions(callback: CallbackQuery):
         elif action == "finish":
             if state["status"] != "drawn":
                 await callback.answer("Событие ещё не проведено.", show_alert=True); return
-            state = dict(DEFAULT_STATE)
+            state = {"status": "closed", "participants": [], "assignments": {}, "sent": {}}
             await save_santa(state)
             result = "🏁 Событие завершено. Можно открыть новую регистрацию."
             assignments = {}
