@@ -3,6 +3,21 @@
 from core import *
 
 
+@dp.message()
+async def other_messages(message: Message):
+    # Подключён после features.py, поэтому не перехватывает ввод промокодов.
+    if message.chat.type != "private":
+        return
+    try:
+        await message.answer("Используй кнопки меню. Для начала напиши /start.")
+    except TelegramBadRequest as error:
+        logger.warning(
+            "Не удалось ответить на сообщение: chat_id=%s error=%s",
+            message.chat.id,
+            error
+        )
+
+
 @dp.callback_query()
 async def unknown_callback(callback: CallbackQuery):
     logger.warning(
