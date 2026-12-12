@@ -17,37 +17,11 @@ async def shop(callback: CallbackQuery):
     await callback.answer()
 
 
-@dp.callback_query(F.data.startswith("buy:"))
-async def buy_brawler(callback: CallbackQuery):
-    p = get_player(callback.from_user)
-    key = callback.data.split(":", 1)[1]
-    if key not in BRAWLERS:
-        await callback.answer("Такого бойца нет!", show_alert=True)
-        return
-    b = BRAWLERS[key]
-    if key in p["owned"]:
-        await callback.answer("Этот бравлер уже у тебя!", show_alert=True)
-        return
-    if b["price"] <= 0:
-        await callback.answer("Этот боец выдаётся за путь к славе.", show_alert=True)
-        return
-    if p["coins"] < b["price"]:
-        await callback.answer("Недостаточно монет!", show_alert=True)
-        return
-    p["coins"] -= b["price"]
-    p["owned"].append(key)
-    p["levels"][key] = 1
-    await replace_screen(
-        callback.message,
-        f"🎉 <b>БРАВЛЕР ОТКРЫТ!</b>\n\n🥊 {b['name']}\n⭐ {b['rarity']}\n\nОсталось монет: {p['coins']} 🪙",
-        shop_keyboard(callback.from_user.id), "shop"
-    )
-    await callback.answer("Бравлер куплен!")
-
-
 # ------------------------- РЕЛИЗНЫЕ ПРЕДЛОЖЕНИЯ И ТИТУЛЫ ----------------
 
 OFFERS = {
+    "maisie_gems": {"name": "Мэйси + 100 гемов", "price": 199},
+    "draco_dark_knight": {"name": "Драко + скин «Тёмный Рыцарь Драко»", "price": 329},
     "melody_champion": {"name": "Мелоди + титул «Чемпион бета теста»", "price": 199},
     "thanks_titles": {"name": "4 титула: Спасибо, Эдгар / Кольт / Ворон / Эль Примо", "price": 0},
     "release_gift": {"name": "105 гемов + 105 монет + 105 очков силы", "price": 0},
@@ -80,9 +54,8 @@ def offers_keyboard(player):
 async def offers_screen(callback: CallbackQuery):
     p = get_player(callback.from_user)
     text = (
-        "🎉 <b>ПРЕДЛОЖЕНИЯ РЕЛИЗА VANILLA BRAWL</b>\n\n"
-        "Здесь доступны специальные награды к запуску версии 1.0. "
-        "Каждое предложение можно получить только один раз.\n\n"
+        "🎉 <b>СПЕЦПРЕДЛОЖЕНИЯ</b>\n\n"
+        "Эксклюзивные наборы и награды. Каждое предложение можно получить только один раз.\n\n"
         f"💎 Твои гемы: <b>{p['gems']}</b>"
     )
     await replace_screen(callback.message, text, offers_keyboard(p), "shop")
@@ -110,7 +83,22 @@ async def buy_offer(callback: CallbackQuery):
     p["gems"] -= price
     reward_lines = []
 
-    if key == "melody_champion":
+    if key == "maisie_gems":
+        if "maisie" not in p["owned"]:
+            p["owned"].append("maisie")
+        p.setdefault("levels", {}).setdefault("maisie", 1)
+        p["gems"] += 100
+        reward_lines = ["🥊 Мэйси добавлена в коллекцию!", "💎 +100 гемов"]
+    elif key == "draco_dark_knight":
+        if "draco" not in p["owned"]:
+            p["owned"].append("draco")
+        p.setdefault("levels", {}).setdefault("draco", 1)
+        p.setdefault("shop_skins", [])
+        if "dark_knight_draco" not in p["shop_skins"]:
+            p["shop_skins"].append("dark_knight_draco")
+        p.setdefault("equipped_skins", {})["draco"] = "dark_knight_draco"
+        reward_lines = ["🥊 Драко добавлен в коллекцию!", "🎨 Получен скин «Тёмный Рыцарь Драко»!"]
+    elif key == "melody_champion":
         if "melody" not in p["owned"]:
             p["owned"].append("melody")
         p.setdefault("levels", {}).setdefault("melody", 1)
@@ -153,7 +141,7 @@ async def titles_screen(callback: CallbackQuery):
     p = get_player(callback.from_user)
     rows = [[InlineKeyboardButton(text=("✅ " if p["title"] == title else "🏷 ") + title, callback_data=f"title:{i}")] for i, title in enumerate(p["titles"])]
     rows.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="menu")])
-    await replace_screen(callback.message, f"🏷 <b>ТИТУЛЫ</b>\n\nВыбери титул для профиля.\nТекущий: <b>{html.escape(p['title'])}</b>", kb(rows), "menu")
+    await replace_screen(callback.message, f"🏷 <b>ТИТУЛЫ</b>\n\nВыбери титул для профиля.\nТекущий: <b>{html.escape(p['title'])}</b>", kb(rows), "profile")
     await callback.answer()
 
 
@@ -166,7 +154,93 @@ async def choose_title(callback: CallbackQuery):
     p["title"] = title
     rows = [[InlineKeyboardButton(text=("✅ " if p["title"] == t else "🏷 ") + t, callback_data=f"title:{i}")] for i, t in enumerate(p["titles"])]
     rows.append([InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")])
-    await replace_screen(callback.message, f"🏷 Титул установлен: <b>{html.escape(title)}</b>", kb(rows), "menu")
+    await replace_screen(callback.message, f"🏷 Титул установлен: <b>{html.escape(title)}</b>", kb(rows), "profile")
     await callback.answer("Титул выбран!")
+
+
+# ------------------------- СКИНЫ В МАГАЗИНЕ -------------------------
+
+SHOP_SKINS = {
+    "harpy_melodie": {"name": "Гарпия Мелоди", "brawler": "melody", "price": 149},
+    "shark_colt": {"name": "Акула Кольт", "brawler": "colt", "price": 49},
+    "ghost_rider_draco": {"name": "Призрачный Всадник Драко", "brawler": "draco", "price": 299},
+    "witch_shelly": {"name": "Колдунья Шелли", "brawler": "shelly", "price": 199},
+}
+
+def shop_skins_keyboard(player):
+    rows = []
+    owned = player.setdefault("shop_skins", [])
+    equipped = player.setdefault("equipped_skins", {})
+    for skin_id, skin in SHOP_SKINS.items():
+        brawler = skin["brawler"]
+        if skin_id in owned:
+            is_equipped = equipped.get(brawler) == skin_id
+            label = "✅ Надет" if is_equipped else "Надеть"
+            action = f"shop_skin:equip:{skin_id}"
+        else:
+            label = f"Купить за {skin['price']} 💎"
+            action = f"shop_skin:buy:{skin_id}"
+        rows.append([InlineKeyboardButton(
+            text=f"🎨 {skin['name']} — {label}",
+            callback_data=action
+        )])
+    rows.append([InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")])
+    return kb(rows)
+
+
+@dp.callback_query(F.data == "shop:skins")
+async def shop_skins_screen(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    lines = ["🎨 <b>СКИНЫ</b>", "", "Выбери косметический образ для бойца:", ""]
+    for skin in SHOP_SKINS.values():
+        lines.append(f"• <b>{skin['name']}</b> — {skin['price']} 💎")
+    await replace_screen(callback.message, "\\n".join(lines), shop_skins_keyboard(p), "shop")
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("shop_skin:buy:"))
+async def shop_skin_buy(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    skin_id = callback.data.rsplit(":", 1)[1]
+    skin = SHOP_SKINS.get(skin_id)
+    if not skin:
+        await callback.answer("Скин не найден.", show_alert=True)
+        return
+    owned = p.setdefault("shop_skins", [])
+    if skin_id in owned:
+        await callback.answer("Этот скин уже куплен.", show_alert=True)
+        return
+    if p.get("gems", 0) < skin["price"]:
+        await callback.answer(f"Не хватает гемов. Нужно {skin['price']} 💎.", show_alert=True)
+        return
+    p["gems"] -= skin["price"]
+    owned.append(skin_id)
+    p.setdefault("equipped_skins", {})[skin["brawler"]] = skin_id
+    await replace_screen(
+        callback.message,
+        f"🎉 <b>СКИН КУПЛЕН!</b>\\n\\n🎨 {skin['name']}\\n💎 Осталось: {p['gems']}",
+        shop_skins_keyboard(p),
+        "shop"
+    )
+    await callback.answer("Скин куплен и надет!")
+
+
+@dp.callback_query(F.data.startswith("shop_skin:equip:"))
+async def shop_skin_equip(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    skin_id = callback.data.rsplit(":", 1)[1]
+    skin = SHOP_SKINS.get(skin_id)
+    if not skin or skin_id not in p.setdefault("shop_skins", []):
+        await callback.answer("Сначала купи этот скин.", show_alert=True)
+        return
+    p.setdefault("equipped_skins", {})[skin["brawler"]] = skin_id
+    await replace_screen(
+        callback.message,
+        f"✅ Скин «{skin['name']}» надет на {BRAWLERS[skin['brawler']]['name']}.",
+        shop_skins_keyboard(p),
+        "shop"
+    )
+    await callback.answer("Скин надет!")
+
 
 # ------------------------- ЯЩИКИ ---------------------------
