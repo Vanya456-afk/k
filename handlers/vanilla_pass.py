@@ -53,26 +53,38 @@ async def vpass_rewards(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:buy")
 async def vpass_buy(callback: CallbackQuery):
+    if callback.message.chat.type != "private":
+        await callback.answer("Оплата Vanilla Plus доступна только в личном чате с ботом.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     if p.get("pass_plus"):
         await callback.answer("Vanilla Plus уже активен.", show_alert=True)
         return
-    await bot.send_invoice(
-        chat_id=callback.from_user.id,
-        title="Vanilla Plus — сезон 1",
-        description="Платная дорожка Vanilla Pass и бесплатный выбор одной из двух наград бонусного уровня.",
-        payload=f"vanilla_plus:{callback.from_user.id}",
-        currency="XTR",
-        prices=[LabeledPrice(label="Vanilla Plus", amount=PASS_PRICE_STARS)],
-    )
-    await callback.answer("Счёт отправлен в личные сообщения.")
+    try:
+        await bot.send_invoice(
+            chat_id=callback.from_user.id,
+            title="Vanilla Plus — сезон 1",
+            description="Платная дорожка Vanilla Pass и доступ к наградам Vanilla Plus.",
+            payload=f"vanilla_plus:{callback.from_user.id}",
+            provider_token="",
+            currency="XTR",
+            prices=[LabeledPrice(label="Vanilla Plus", amount=PASS_PRICE_STARS)],
+        )
+        await callback.answer("Счёт на 50 Stars отправлен в личные сообщения.")
+    except Exception:
+        logger.exception("Не удалось создать счёт Vanilla Plus для %s", callback.from_user.id)
+        await callback.answer("Не удалось создать счёт. Попробуй позже.", show_alert=True)
 
 
 @dp.pre_checkout_query()
 async def vpass_precheckout(query: PreCheckoutQuery):
+    p = players.get(query.from_user.id, {})
+    if p.get("pass_plus"):
+        await query.answer(ok=False, error_message="Vanilla Plus уже активен на твоём аккаунте.")
+        return
     if (query.invoice_payload != f"vanilla_plus:{query.from_user.id}"
             or query.currency != "XTR" or query.total_amount != PASS_PRICE_STARS):
-        await query.answer(ok=False, error_message="Не удалось проверить оплату Vanilla Plus.")
+        await query.answer(ok=False, error_message="Счёт не прошёл проверку. Не оплачивай его.")
         return
     await query.answer(ok=True)
 
@@ -80,13 +92,46 @@ async def vpass_precheckout(query: PreCheckoutQuery):
 @dp.message(F.successful_payment)
 async def vpass_payment(message: Message):
     payment = message.successful_payment
-    if (payment.invoice_payload != f"vanilla_plus:{message.from_user.id}"
-            or payment.currency != "XTR" or payment.total_amount != PASS_PRICE_STARS):
-        await message.answer("Платёж получен, но данные счёта не совпали. Обратись к администратору.")
+    expected_payload = f"vanilla_plus:{message.from_user.id}"
+    if (message.chat.type != "private"
+            or payment.invoice_payload != expected_payload
+            or payment.currency != "XTR"
+            or payment.total_amount != PASS_PRICE_STARS):
+        logger.error(
+            "Vanilla Plus payment validation failed: user=%s payload=%s currency=%s amount=%s",
+            message.from_user.id, payment.invoice_payload, payment.currency, payment.total_amount
+        )
+        await message.answer("⚠️ Платёж получен, но не прошёл проверку. Напиши администратору; не оплачивай повторно.")
         return
+
     p = get_player(message.from_user)
+    charge_id = payment.telegram_payment_charge_id
+    processed = p.setdefault("pass_payment_charge_ids", [])
+    if charge_id in processed:
+        await message.answer("✅ Этот платёж уже обработан. Vanilla Plus остаётся активен.")
+        return
+
+    if p.get("pass_plus"):
+        # Защита от повторной оплаты по двум разным счетам.
+        try:
+            await bot.refund_star_payment(
+                user_id=message.from_user.id,
+                telegram_payment_charge_id=charge_id
+            )
+            await message.answer("⚠️ Vanilla Plus уже был активен. Повторный платёж автоматически возвращён.")
+        except Exception:
+            logger.exception("Не удалось вернуть повторный платёж Stars пользователю %s", message.from_user.id)
+            await message.answer("⚠️ Vanilla Plus уже активен, но автоматический возврат не удался. Напиши администратору.")
+        return
+
+    processed.append(charge_id)
     p["pass_plus"] = True
-    await message.answer("🎉 Vanilla Plus активирован! Платная дорожка открыта.")
+    await save_player(message.from_user.id)
+    await message.answer(
+        "🎉 <b>ОПЛАТА УСПЕШНА!</b>\n\n"
+        "⭐ Vanilla Plus активирован навсегда для этого сезона!\n"
+        "Теперь тебе доступны награды платной дорожки Vanilla Pass."
+    )
 
 
 @dp.callback_query(F.data == "vpass:claim25free")
