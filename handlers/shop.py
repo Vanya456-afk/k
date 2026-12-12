@@ -220,7 +220,7 @@ async def special_actions_screen(callback: CallbackQuery):
     for action in SPECIAL_ACTIONS.values():
         lines.append(f"• <b>{action['name']}</b> — {action['price']} 💎")
         lines.append(f"  {action['description']}")
-    await replace_screen(callback.message, "\\n".join(lines), special_actions_keyboard(p), "shop")
+    await replace_screen(callback.message, "\n".join(lines), special_actions_keyboard(p), "shop")
     await callback.answer()
 
 
@@ -257,9 +257,9 @@ async def buy_special_action(callback: CallbackQuery):
 
     claimed.append(action_id)
     result_text = (
-        "🎉 <b>АКЦИЯ КУПЛЕНА!</b>\\n\\n"
-        + "\\n".join(reward_lines)
-        + f"\\n\\nОстаток: {p['gems']} 💎"
+        "🎉 <b>АКЦИЯ КУПЛЕНА!</b>\n\n"
+        + "\n".join(reward_lines)
+        + f"\n\nОстаток: {p['gems']} 💎"
     )
     await replace_screen(callback.message, result_text, special_actions_keyboard(p), "shop")
     await callback.answer("Набор получен!")
