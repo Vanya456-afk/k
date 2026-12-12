@@ -118,7 +118,7 @@ async def trophyroad(callback: CallbackQuery):
         f"🐦 <b>2000 кубков — Ворон</b>\n{crow_status}\n\n"
         "Награды выдаются автоматически при достижении нужного количества кубков."
     )
-    await replace_screen(callback.message, text, back_keyboard(), "menu")
+    await replace_screen(callback.message, text, back_keyboard(), "trophy_road")
     await callback.answer()
 
 
