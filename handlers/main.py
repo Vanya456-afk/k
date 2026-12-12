@@ -11,24 +11,6 @@ async def start(message: Message):
     await show_main_menu(message.chat.id, message.from_user)
 
 
-@dp.message()
-async def other_messages(message: Message):
-    # В группах не перехватываем обычную переписку участников.
-    if message.chat.type != "private":
-        return
-    try:
-        await message.answer("Используй кнопки меню. Для начала напиши /start.")
-    except TelegramBadRequest as error:
-        # Например, Telegram уже не находит чат для старого/недоступного обновления.
-        logger.warning(
-            "Не удалось ответить на сообщение: chat_id=%s error=%s",
-            message.chat.id,
-            error
-        )
-
-
-
-
 @dp.callback_query(F.data == "help")
 async def help_screen(callback: CallbackQuery):
     text = (
