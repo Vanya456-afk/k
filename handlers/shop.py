@@ -158,6 +158,113 @@ async def choose_title(callback: CallbackQuery):
     await callback.answer("Титул выбран!")
 
 
+# ------------------------- СПЕЦИАЛЬНЫЕ АКЦИИ -------------------------
+
+SPECIAL_ACTIONS = {
+    "coin_boost": {
+        "name": "Монетный запас",
+        "price": 49,
+        "rewards": [("coins", 700), ("power_points", 100)],
+        "description": "700 монет + 100 очков силы",
+    },
+    "power_bundle": {
+        "name": "Усиление бойцов",
+        "price": 99,
+        "rewards": [("coins", 1200), ("power_points", 350), ("small_box", 2)],
+        "description": "1 200 монет + 350 очков силы + 2 малых ящика",
+    },
+    "mega_bundle": {
+        "name": "Меганабор",
+        "price": 199,
+        "rewards": [("coins", 2500), ("power_points", 700), ("mega_box", 1)],
+        "description": "2 500 монет + 700 очков силы + Мегаящик",
+    },
+    "champion_bundle": {
+        "name": "Набор чемпиона",
+        "price": 299,
+        "rewards": [("coins", 4000), ("power_points", 1200), ("big_box", 3)],
+        "description": "4 000 монет + 1 200 очков силы + 3 больших ящика",
+    },
+}
+
+
+def special_actions_keyboard(player):
+    claimed = player.setdefault("claimed_special_actions", [])
+    rows = []
+    for action_id, action in SPECIAL_ACTIONS.items():
+        if action_id in claimed:
+            label = f"✅ {action['name']} — куплено"
+            callback_data = "special_actions"
+        else:
+            label = f"🔥 {action['name']} — {action['price']} 💎"
+            callback_data = f"special_action:buy:{action_id}"
+        rows.append([InlineKeyboardButton(text=label, callback_data=callback_data)])
+    rows.extend([
+        [InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")],
+        [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")],
+    ])
+    return kb(rows)
+
+
+@dp.callback_query(F.data == "special_actions")
+async def special_actions_screen(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    lines = [
+        "🔥 <b>СПЕЦИАЛЬНЫЕ АКЦИИ</b>",
+        "",
+        "Выгодные наборы ресурсов. Каждую акцию можно купить только один раз.",
+        "",
+        f"💎 Твой баланс: <b>{p.get('gems', 0)}</b>",
+        "",
+    ]
+    for action in SPECIAL_ACTIONS.values():
+        lines.append(f"• <b>{action['name']}</b> — {action['price']} 💎")
+        lines.append(f"  {action['description']}")
+    await replace_screen(callback.message, "\\n".join(lines), special_actions_keyboard(p), "shop")
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("special_action:buy:"))
+async def buy_special_action(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    action_id = callback.data.rsplit(":", 1)[1]
+    action = SPECIAL_ACTIONS.get(action_id)
+    if action is None:
+        await callback.answer("Акция не найдена.", show_alert=True)
+        return
+
+    claimed = p.setdefault("claimed_special_actions", [])
+    if action_id in claimed:
+        await callback.answer("Ты уже покупал эту акцию.", show_alert=True)
+        return
+    price = action["price"]
+    if p.get("gems", 0) < price:
+        await callback.answer(f"Не хватает гемов. Нужно {price} 💎.", show_alert=True)
+        return
+
+    p["gems"] -= price
+    reward_lines = []
+    for kind, amount in action["rewards"]:
+        pass_give(p, kind, amount)
+        labels = {
+            "coins": f"{amount} монет",
+            "power_points": f"{amount} очков силы",
+            "small_box": f"{amount} малых ящика",
+            "big_box": f"{amount} больших ящика",
+            "mega_box": f"{amount} Мегаящик",
+        }
+        reward_lines.append(f"• {labels.get(kind, str(amount) + ' ' + kind)}")
+
+    claimed.append(action_id)
+    result_text = (
+        "🎉 <b>АКЦИЯ КУПЛЕНА!</b>\\n\\n"
+        + "\\n".join(reward_lines)
+        + f"\\n\\nОстаток: {p['gems']} 💎"
+    )
+    await replace_screen(callback.message, result_text, special_actions_keyboard(p), "shop")
+    await callback.answer("Набор получен!")
+
+
 # ------------------------- СКИНЫ В МАГАЗИНЕ -------------------------
 
 SHOP_SKINS = {
