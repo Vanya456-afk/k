@@ -384,10 +384,9 @@ def main_keyboard():
         [InlineKeyboardButton(text="🎁 Ящики", callback_data="boxes"),
          InlineKeyboardButton(text="🏆 Списки лидеров", callback_data="rating")],
         [InlineKeyboardButton(text="🌟 Путь к славе", callback_data="trophyroad")],
-        [InlineKeyboardButton(text="🏅 Мастерство", callback_data="mastery"),
-         InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
+        [InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos")],
-        [InlineKeyboardButton(text="🎁 Ежедневный подарок", callback_data="dailygift")],
+        [InlineKeyboardButton(text="❓ Помощь", callback_data="help")],
     ])
 
 
@@ -440,6 +439,7 @@ def shop_keyboard(uid):
         [InlineKeyboardButton(text="🎨 Скины", callback_data="shop:skins")],
         [InlineKeyboardButton(text="🎉 Спецпредложения", callback_data="offers")],
         [InlineKeyboardButton(text="🔥 Акции дня", callback_data="dailyshop")],
+        [InlineKeyboardButton(text="🎁 Ежедневные награды", callback_data="dailygift")],
     ]
     rows.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="menu")])
     return kb(rows)
