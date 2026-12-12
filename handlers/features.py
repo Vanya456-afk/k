@@ -237,7 +237,7 @@ async def daily_shop_buy(callback: CallbackQuery):
     p["daily_shop_claimed"] = True
     await replace_screen(callback.message,
         f"✅ Покупка успешна! Получено: {offer['label']}.\nОсталось: {p['coins']} 🪙",
-        back_keyboard(), "shop")
+        back_keyboard("shop"), "shop")
     await callback.answer("Покупка успешна!")
 
 
