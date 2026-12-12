@@ -231,6 +231,7 @@ async def init_database():
     db_pool = await asyncpg.create_pool(dsn=DATABASE_URL, min_size=1, max_size=5, command_timeout=15)
     async with db_pool.acquire() as conn:
         await conn.execute("CREATE TABLE IF NOT EXISTS players (user_id BIGINT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())")
+        await conn.execute("CREATE TABLE IF NOT EXISTS secret_santa (id INTEGER PRIMARY KEY CHECK (id = 1), data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())")
         rows = await conn.fetch("SELECT user_id, data FROM players")
     loaded = 0
     for row in rows:
