@@ -27,7 +27,12 @@ async def profile(callback: CallbackQuery):
         f"📦 Открыто ящиков: {p['boxes_opened']}\n"
         f"💪 Очки силы: {p['power_points']}"
     )
-    await replace_screen(callback.message, text, back_keyboard(), "profile")
+    rows = [
+        [InlineKeyboardButton(text="🏷 Выбрать титул", callback_data="titles")],
+        [InlineKeyboardButton(text="🪪 Vanilla ID", callback_data="vanillaid")],
+        [InlineKeyboardButton(text="⬅️ Назад", callback_data="menu")],
+    ]
+    await replace_screen(callback.message, text, kb(rows), "profile")
     await callback.answer()
 
 
