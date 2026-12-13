@@ -331,8 +331,8 @@ def shop_skins_keyboard(player, faction):
                            else "shop:skins:" + faction)
         )])
     rows.extend([
-        [InlineKeyboardButton(text="⬅️ Ангелы" if faction == "angel" else "⬅️ Демоны",
-                              callback_data="shop:skins:" + faction)],
+        [InlineKeyboardButton(text="😈 Перейти к Демонам" if faction == "angel" else "😇 Перейти к Ангелам",
+                              callback_data="shop:skins:demon" if faction == "angel" else "shop:skins:angel")],
         [InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")],
     ])
     return kb(rows)
