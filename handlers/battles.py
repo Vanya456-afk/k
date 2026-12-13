@@ -181,12 +181,12 @@ def pass_add_progress(p, kind, amount=1):
     for qid, progress, target, xp, title in quests:
         if progress >= target and qid not in p.setdefault("pass_done", []):
             p["pass_done"].append(qid)
-            p["pass_xp"] = p.get("pass_xp", 0) + xp
+            p["pass_xp"] = p.get("pass_xp", 0) + (xp * 2 if vip_active(p) else xp)
             messages.append(f"✅ {title}: +{xp} XP")
     return messages
 
 def pass_keyboard(p):
-    plus_label = "✅ Vanilla Plus куплен" if p.get("pass_plus") else "⭐ Купить Vanilla Plus — 50 Stars"
+    plus_label = "✅ Vanilla Plus куплен" if p.get("pass_plus") else ("⭐ Купить Vanilla Plus — 25 Stars (VIP)" if vip_active(p) else "⭐ Купить Vanilla Plus — 50 Stars")
     return kb([
         [InlineKeyboardButton(text="📋 Квесты", callback_data="vpass:quests")],
         [InlineKeyboardButton(text="🎁 Награды", callback_data="vpass:rewards")],
