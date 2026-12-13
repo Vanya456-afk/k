@@ -88,7 +88,7 @@ async def battle_action(callback: CallbackQuery):
         p["wins"] += 1
         mastery_points = feature_mastery_win(p)
         pass_add_progress(p, "wins", 1)
-        p["trophies"] += mode["reward"]
+        p["trophies"] += mode["reward"] * (2 if vip_active(p) else 1)
         achievement_messages = feature_check_achievements(p)
         p["coins"] += mode["coins"]
         road_messages = unlock_trophy_road(p)
