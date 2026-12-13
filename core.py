@@ -166,6 +166,11 @@ BRAWLERS = {
         "health": 1150, "damage": 220, "price": 0,
         "description": "Музыкальная звезда с мощными атаками."
     },
+    "kit": {
+        "name": "Кит", "rarity": "Мифический",
+        "health": 1200, "damage": 230, "price": 0,
+        "description": "Эксклюзивный персонаж Vanilla VIP."
+    },
     "maisie": {
         "name": "Мэйси", "rarity": "Эпический",
         "health": 1250, "damage": 210, "price": 0,
