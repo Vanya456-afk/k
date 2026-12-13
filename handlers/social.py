@@ -200,6 +200,8 @@ async def clan_home(callback: CallbackQuery):
                 f"ID клана: <code>{clan['id']}</code>\n"
                 f"Участников: {len(clan.get('members', []))}\n"
                 f"Лидер: {html.escape(players[owner_id].get('name', 'Игрок'))}")
+        raid = clan_raid_for(clan)
+        text += f"\\n\\n⚔️ Битва дня: {'босс повержен' if raid.get('defeated') else f'осталось {raid.get(\'hp\', 6000)} HP'}"
     else:
         text = "🏰 <b>КЛАНЫ</b>\n\nСоздай собственный клан или вступи в существующий по его ID."
     await replace_screen(callback.message, text, clan_home_keyboard(p), "menu")
@@ -259,22 +261,117 @@ async def clan_leave(callback: CallbackQuery):
     await callback.answer("Ты покинул клан.")
 
 
+def clan_raid_for(clan):
+    today = str(date.today())
+    raid = clan.get("raid")
+    if not raid or raid.get("date") != today:
+        raid = {
+            "date": today,
+            "hp": 6000,
+            "max_hp": 6000,
+            "damage_by": {},
+            "defeated": False,
+            "rewarded": False,
+        }
+        clan["raid"] = raid
+    return raid
+
+
+def clan_raid_text(clan, raid):
+    members = clan.get("members", [])
+    total_damage = sum(int(value) for value in raid.get("damage_by", {}).values())
+    return (
+        f"⚔️ <b>КЛАНОВАЯ БИТВА</b>\n\n"
+        f"🏰 Клан: <b>{html.escape(clan.get('name', 'Клан'))}</b>\n"
+        f"👹 Босс: <b>Страж духов</b>\n"
+        f"❤️ Здоровье босса: <b>{max(0, raid['hp'])}/{raid['max_hp']}</b>\n"
+        f"💥 Нанесено урона: <b>{total_damage}</b>\n"
+        f"👥 Участников клана: <b>{len(members)}</b>\n\n"
+        + ("🏆 Босс повержен! Награда выдана участникам." if raid.get("defeated") else
+           "Каждый участник может атаковать босса один раз в день. За атаку: 100 монет и 20 очков силы.")
+    )
+
+
 @dp.callback_query(F.data == "clan:battle")
 async def clan_battle(callback: CallbackQuery):
     owner_id, clan = locate_clan(callback.from_user.id)
     if not clan:
-        await callback.answer("Сначала вступи в клан.", show_alert=True); return
+        await callback.answer("Сначала вступи в клан.", show_alert=True)
+        return
+    raid = clan_raid_for(clan)
+    today = str(date.today())
+    already_hit = raid.get("damage_by", {}).get(str(callback.from_user.id)) is not None
+    rows = []
+    if not raid.get("defeated") and not already_hit:
+        rows.append([InlineKeyboardButton(text="⚔️ Атаковать босса", callback_data="clan:attack")])
+    rows.extend([
+        [InlineKeyboardButton(text="👥 Состав клана", callback_data="clan:members")],
+        [InlineKeyboardButton(text="⬅️ Назад", callback_data="clan:home")],
+    ])
+    if already_hit:
+        status = f"\n\n✅ Сегодня ты уже нанёс {raid['damage_by'][str(callback.from_user.id)]} урона."
+    elif raid.get("defeated"):
+        status = "\n\n🏆 Босс уже повержен."
+    else:
+        status = "\n\nТвоя атака сегодня ещё доступна!"
+    await save_player(owner_id)
+    await replace_screen(callback.message, clan_raid_text(clan, raid) + status, kb(rows), "menu")
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "clan:attack")
+async def clan_attack(callback: CallbackQuery):
+    owner_id, clan = locate_clan(callback.from_user.id)
+    if not clan:
+        await callback.answer("Ты больше не состоишь в клане.", show_alert=True)
+        return
+    raid = clan_raid_for(clan)
+    uid_key = str(callback.from_user.id)
+    if raid.get("defeated"):
+        await callback.answer("Клан уже победил босса сегодня!", show_alert=True)
+        return
+    if uid_key in raid.setdefault("damage_by", {}):
+        await callback.answer("Ты уже атаковал босса сегодня.", show_alert=True)
+        return
+
     p = get_player(callback.from_user)
-    if p.get("clan_battle_date") == str(date.today()):
-        await callback.answer("Сегодня ты уже участвовал в клановой битве.", show_alert=True); return
-    p["clan_battle_date"] = str(date.today())
-    p["clan_battle_points"] = p.get("clan_battle_points", 0) + max(1, p.get("wins", 0) // 5 + 1)
-    clan["points"] = clan.get("points", 0) + p["clan_battle_points"]
-    await save_player(callback.from_user.id); await save_player(owner_id)
-    await replace_screen(callback.message,
-        f"⚔️ <b>КЛАНОВАЯ БИТВА</b>\n\nТвой вклад сегодня: {p['clan_battle_points']} очк.\nОчки клана: {clan['points']}",
-        back_keyboard("clan:home"), "menu")
-    await callback.answer("Вклад начислен!")
+    fighter_key = p.get("fighter", "shelly")
+    fighter = fighter_stats(p, fighter_key)
+    damage = max(100, min(900, int(fighter["damage"] * (1 + (fighter["level"] - 1) * 0.12))))
+    damage = min(damage, raid["hp"])
+    raid["hp"] = max(0, raid["hp"] - damage)
+    raid["damage_by"][uid_key] = damage
+    clan["points"] = clan.get("points", 0) + damage
+    p["coins"] = p.get("coins", 0) + 100
+    p["power_points"] = p.get("power_points", 0) + 20
+
+    reward_text = "🪙 +100 монет\n💪 +20 очков силы"
+    if raid["hp"] <= 0 and not raid.get("rewarded"):
+        raid["defeated"] = True
+        raid["rewarded"] = True
+        rewarded = 0
+        for member_id in clan.get("members", []):
+            member = social_player(member_id)
+            if member is None:
+                continue
+            member["coins"] = member.get("coins", 0) + 250
+            member["gems"] = member.get("gems", 0) + 5
+            await save_player(member_id)
+            rewarded += 1
+        reward_text += f"\n\n🏆 Босс повержен! Всем {rewarded} участникам клана: +250 монет и +5 гемов."
+    await save_player(callback.from_user.id)
+    await save_player(owner_id)
+
+    rows = []
+    if not raid.get("defeated"):
+        rows.append([InlineKeyboardButton(text="⚔️ Клановая битва", callback_data="clan:battle")])
+    rows.append([InlineKeyboardButton(text="⬅️ В клан", callback_data="clan:home")])
+    await replace_screen(
+        callback.message,
+        clan_raid_text(clan, raid) + f"\n\n💥 Твоя атака: <b>{damage}</b> урона\n{reward_text}",
+        kb(rows), "menu"
+    )
+    await callback.answer("Атака засчитана!")
 
 
 @dp.message(lambda m: m.from_user is not None and m.from_user.id in social_input)
