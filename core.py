@@ -757,6 +757,8 @@ def pass_rewards_keyboard(p):
         rows.append([InlineKeyboardButton(text="🏆 Забрать награду (50)", callback_data="vpass:claim50free")])
     if level >= 50 and p.get("pass_plus") and "50plus" not in p["pass_rewards"]:
         rows.append([InlineKeyboardButton(text="🏴‍☠️ Забрать Корсара Кольта", callback_data="vpass:claim50plus")])
+    if level >= 70 and "70angels" not in p.setdefault("pass_rewards", []):
+        rows.append([InlineKeyboardButton(text="😇 Забрать Ангелов Ларри и Лори · 70 ур.", callback_data="vpass:claim70")])
     if pass_bonus_level(p) > len(p.get("pass_bonus_claimed", [])):
         rows.append([InlineKeyboardButton(text="🎲 Получить бонусный уровень", callback_data="vpass:bonus")])
     rows.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="vpass")])
