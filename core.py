@@ -4,7 +4,7 @@ import random
 import logging
 import hmac
 import html
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, Request, HTTPException
@@ -649,6 +649,16 @@ def pass_level(p):
 def pass_bonus_level(p):
     return max(0, pass_level(p) - 50)
 
+def vip_active(player):
+    expires = player.get("vanilla_vip_until")
+    if not expires:
+        return False
+    try:
+        return date.today() <= date.fromisoformat(expires)
+    except (TypeError, ValueError):
+        return False
+
+
 def pass_add_progress(p, kind, amount=1):
     today = str(date.today())
     if p.get("pass_daily_date") != today:
@@ -671,7 +681,7 @@ def pass_add_progress(p, kind, amount=1):
     for qid, progress, target, xp, title in quests:
         if progress >= target and qid not in p.setdefault("pass_done", []):
             p["pass_done"].append(qid)
-            p["pass_xp"] = p.get("pass_xp", 0) + xp
+            p["pass_xp"] = p.get("pass_xp", 0) + (xp * 2 if vip_active(p) else xp)
             messages.append(f"✅ {title}: +{xp} XP")
     return messages
 
