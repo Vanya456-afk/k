@@ -201,7 +201,8 @@ async def clan_home(callback: CallbackQuery):
                 f"Участников: {len(clan.get('members', []))}\n"
                 f"Лидер: {html.escape(players[owner_id].get('name', 'Игрок'))}")
         raid = clan_raid_for(clan)
-        text += f"\\n\\n⚔️ Битва дня: {'босс повержен' if raid.get('defeated') else f'осталось {raid.get(\'hp\', 6000)} HP'}"
+        raid_status = "босс повержен" if raid.get("defeated") else f"осталось {raid.get('hp', 6000)} HP"
+        text += f"\n\n⚔️ Битва дня: {raid_status}"
     else:
         text = "🏰 <b>КЛАНЫ</b>\n\nСоздай собственный клан или вступи в существующий по его ID."
     await replace_screen(callback.message, text, clan_home_keyboard(p), "menu")
