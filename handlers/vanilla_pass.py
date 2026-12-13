@@ -66,17 +66,18 @@ async def vpass_buy(callback: CallbackQuery):
     if p.get("pass_plus"):
         await callback.answer("Vanilla Plus уже активен.", show_alert=True)
         return
+    price = 25 if vip_active(p) else PASS_PRICE_STARS
     try:
         await bot.send_invoice(
             chat_id=callback.from_user.id,
             title="Vanilla Plus — сезон 1",
             description="Платная дорожка Vanilla Pass и доступ к наградам Vanilla Plus.",
-            payload=f"vanilla_plus:{callback.from_user.id}",
+            payload=f"vanilla_plus:{callback.from_user.id}:{price}",
             provider_token="",
             currency="XTR",
-            prices=[LabeledPrice(label="Vanilla Plus", amount=PASS_PRICE_STARS)],
+            prices=[LabeledPrice(label="Vanilla Plus", amount=price)],
         )
-        await callback.answer("Счёт на 50 Stars отправлен в личные сообщения.")
+        await callback.answer(f"Счёт на {price} Stars отправлен в личные сообщения.")
     except Exception:
         logger.exception("Не удалось создать счёт Vanilla Plus для %s", callback.from_user.id)
         await callback.answer("Не удалось создать счёт. Попробуй позже.", show_alert=True)
@@ -84,12 +85,25 @@ async def vpass_buy(callback: CallbackQuery):
 
 @dp.pre_checkout_query()
 async def vpass_precheckout(query: PreCheckoutQuery):
+    payload = query.invoice_payload.split(":")
+    if payload and payload[0] == "vanilla_vip":
+        valid = (
+            len(payload) == 4 and payload[1] == str(query.from_user.id)
+            and payload[2].isdigit() and payload[3].isdigit()
+            and query.currency == "XTR" and int(payload[3]) == query.total_amount
+            and int(payload[2]) in (30, 90, 180, 365)
+            and int(payload[3]) == {30: 25, 90: 75, 180: 125, 365: 175}[int(payload[2])]
+        )
+        await query.answer(ok=valid, error_message=None if valid else "Счёт Vanilla VIP не прошёл проверку.")
+        return
     p = players.get(query.from_user.id, {})
     if p.get("pass_plus"):
         await query.answer(ok=False, error_message="Vanilla Plus уже активен на твоём аккаунте.")
         return
-    if (query.invoice_payload != f"vanilla_plus:{query.from_user.id}"
-            or query.currency != "XTR" or query.total_amount != PASS_PRICE_STARS):
+    expected_price = 25 if vip_active(p) else PASS_PRICE_STARS
+    if (len(payload) != 3 or payload[0] != "vanilla_plus"
+            or payload[1] != str(query.from_user.id) or payload[2] != str(expected_price)
+            or query.currency != "XTR" or query.total_amount != expected_price):
         await query.answer(ok=False, error_message="Счёт не прошёл проверку. Не оплачивай его.")
         return
     await query.answer(ok=True)
@@ -98,11 +112,66 @@ async def vpass_precheckout(query: PreCheckoutQuery):
 @dp.message(F.successful_payment)
 async def vpass_payment(message: Message):
     payment = message.successful_payment
-    expected_payload = f"vanilla_plus:{message.from_user.id}"
-    if (message.chat.type != "private"
-            or payment.invoice_payload != expected_payload
-            or payment.currency != "XTR"
-            or payment.total_amount != PASS_PRICE_STARS):
+    if message.chat.type != "private":
+        await message.answer("⚠️ Покупки доступны только в личном чате с ботом.")
+        return
+    payload = payment.invoice_payload.split(":")
+    if payload and payload[0] == "vanilla_vip":
+        valid = (
+            len(payload) == 4 and payload[1] == str(message.from_user.id)
+            and payload[2].isdigit() and payload[3].isdigit()
+            and payment.currency == "XTR" and int(payload[3]) == payment.total_amount
+            and int(payload[2]) in (30, 90, 180, 365)
+            and int(payload[3]) == {30: 25, 90: 75, 180: 125, 365: 175}[int(payload[2])]
+        )
+        if not valid:
+            await message.answer("⚠️ Платёж VIP получен, но не прошёл проверку. Напиши администратору.")
+            return
+        p = get_player(message.from_user)
+        charge_id = payment.telegram_payment_charge_id
+        processed = p.setdefault("vip_payment_charge_ids", [])
+        if charge_id in processed:
+            await message.answer("✅ Этот VIP-платёж уже обработан.")
+            return
+        days = int(payload[2])
+        current_expiry = date.today()
+        if vip_active(p):
+            try:
+                current_expiry = max(current_expiry, date.fromisoformat(p["vanilla_vip_until"]))
+            except (KeyError, ValueError):
+                pass
+        expiry = current_expiry + timedelta(days=days)
+        processed.append(charge_id)
+        p["vanilla_vip_until"] = expiry.isoformat()
+        p["vanilla_vip"] = True
+        if "Участник Вип" not in p.setdefault("titles", ["Новичок"]):
+            p["titles"].append("Участник Вип")
+        if "kit" not in p.setdefault("owned", []):
+            p["owned"].append("kit")
+        p.setdefault("levels", {}).setdefault("kit", 1)
+        p.setdefault("skins", {}).setdefault("kit", ["classic"])
+        if "hacker" not in p["skins"]["kit"]:
+            p["skins"]["kit"].append("hacker")
+        p.setdefault("equipped_skins", {})["kit"] = "hacker"
+        await save_player(message.from_user.id)
+        await message.answer(
+            "🎉 <b>VANILLA VIP АКТИВИРОВАН!</b>\\n\\n"
+            f"Срок: {days} дней\\nДействует до: <b>{expiry.isoformat()}</b>\\n"
+            "🏷 Титул «Участник Вип»\\n🐱 Кит и скин «Взломщик Кит» открыты!\\n"
+            "🏆 Х2 кубки · 🎟 Х2 опыта Vanilla Pass · 💎 100 гемов каждую неделю."
+        )
+        return
+
+    expected_prefix = f"vanilla_plus:{message.from_user.id}:"
+    payload_ok = payment.invoice_payload.startswith(expected_prefix)
+    try:
+        charged_price = int(payment.invoice_payload.rsplit(":", 1)[1])
+    except (ValueError, IndexError):
+        charged_price = -1
+    p = get_player(message.from_user)
+    expected_price = 25 if vip_active(p) else PASS_PRICE_STARS
+    if (not payload_ok or charged_price != payment.total_amount
+            or charged_price != expected_price or payment.currency != "XTR"):
         logger.error(
             "Vanilla Plus payment validation failed: user=%s payload=%s currency=%s amount=%s",
             message.from_user.id, payment.invoice_payload, payment.currency, payment.total_amount
