@@ -616,6 +616,7 @@ def feature_skin_catalog():
         "gold": {"name": "Золотой", "price": 500},
         "neon": {"name": "Неоновый", "price": 900},
         "ice": {"name": "Ледяной", "price": 1200},
+        "hacker": {"name": "Взломщик Кит", "price": 0},
     }
 
 # ------------------------- START ----------------------------
