@@ -315,3 +315,37 @@ async def social_text_input(message: Message):
             clan["join_requests"].append(uid)
         await save_player(owner_id)
         await message.answer("📨 Заявка в клан отправлена лидеру.")
+
+
+@dp.callback_query(F.data.startswith("clan:accept:"))
+async def clan_accept(callback: CallbackQuery):
+    applicant_id = int(callback.data.rsplit(":", 1)[1])
+    owner_id, clan = locate_clan(callback.from_user.id)
+    if not clan or owner_id != callback.from_user.id or applicant_id not in clan.setdefault("join_requests", []):
+        await callback.answer("Заявка недоступна.", show_alert=True); return
+    applicant = social_player(applicant_id)
+    if not applicant or applicant.get("clan_id"):
+        clan["join_requests"].remove(applicant_id)
+        await save_player(owner_id)
+        await callback.answer("Игрок уже состоит в другом клане.", show_alert=True); return
+    if len(clan.setdefault("members", [])) >= 30:
+        await callback.answer("В клане уже 30 участников.", show_alert=True); return
+    clan["join_requests"].remove(applicant_id)
+    clan["members"].append(applicant_id)
+    applicant["clan_id"] = clan["id"]
+    await save_player(owner_id); await save_player(applicant_id)
+    await replace_screen(callback.message, "Игрок принят в клан!", back_keyboard("clan:home"), "menu")
+    await callback.answer("Игрок принят!")
+
+
+@dp.callback_query(F.data.startswith("clan:decline:"))
+async def clan_decline(callback: CallbackQuery):
+    applicant_id = int(callback.data.rsplit(":", 1)[1])
+    owner_id, clan = locate_clan(callback.from_user.id)
+    if not clan or owner_id != callback.from_user.id:
+        await callback.answer("Недостаточно прав.", show_alert=True); return
+    if applicant_id in clan.setdefault("join_requests", []):
+        clan["join_requests"].remove(applicant_id)
+        await save_player(owner_id)
+    await replace_screen(callback.message, "Заявка отклонена.", back_keyboard("clan:home"), "menu")
+    await callback.answer("Заявка отклонена.")
