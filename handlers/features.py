@@ -9,6 +9,8 @@ def skin_keyboard(player):
     equipped = player.setdefault("equipped_skins", {}).get(key, "classic")
     rows = []
     for skin_id, skin in catalog.items():
+        if skin_id == "hacker" and key != "kit":
+            continue
         if skin_id in owned:
             label = "✅ " if equipped == skin_id else "Надеть"
             action = f"skin:equip:{skin_id}"
