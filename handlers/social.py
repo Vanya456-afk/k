@@ -232,7 +232,15 @@ async def clan_members(callback: CallbackQuery):
         member = social_player(uid) or {}
         role = "👑 Лидер" if uid == owner_id else "Участник"
         lines.append(f"• {html.escape(member.get('name', 'Игрок'))} — {role}")
-    await replace_screen(callback.message, "\n".join(lines), back_keyboard("clan:home"), "menu")
+    rows = []
+    if callback.from_user.id == owner_id:
+        for applicant_id in clan.get("join_requests", [])[:10]:
+            applicant = social_player(applicant_id) or {}
+            lines.append(f"Заявка: {html.escape(applicant.get('name', 'Игрок'))}")
+            rows.append([InlineKeyboardButton(text=f"✅ Принять {applicant.get('name', 'игрок')[:18]}", callback_data=f"clan:accept:{applicant_id}"),
+                         InlineKeyboardButton(text="❌ Отклонить", callback_data=f"clan:decline:{applicant_id}")])
+    rows.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="clan:home")])
+    await replace_screen(callback.message, "\n".join(lines), kb(rows), "menu")
     await callback.answer()
 
 
