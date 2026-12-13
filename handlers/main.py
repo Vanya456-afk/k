@@ -104,9 +104,9 @@ async def referrals_screen(callback: CallbackQuery):
     me = await bot.get_me()
     link = f"https://t.me/{me.username}?start=ref_{callback.from_user.id}"
     await replace_screen(callback.message,
-        "🎁 <b>РЕФЕРАЛЬНАЯ СИСТЕМА</b>\\n\\n"
-        f"Твоя ссылка:\\n<code>{link}</code>\\n\\n"
-        f"Приглашено игроков: <b>{p.get('referral_count', 0)}</b>\\n"
+        "🎁 <b>РЕФЕРАЛЬНАЯ СИСТЕМА</b>\n\n"
+        f"Твоя ссылка:\n<code>{link}</code>\n\n"
+        f"Приглашено игроков: <b>{p.get('referral_count', 0)}</b>\n"
         "Награда за нового игрока: тебе — 500 монет и 10 гемов, другу — 300 монет и 5 гемов. "
         "Награда начисляется один раз после первого запуска бота по твоей ссылке.",
         kb([[InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")]]), "menu")
