@@ -176,23 +176,68 @@ async def mastery_screen(callback: CallbackQuery):
     )
     await callback.answer()
 
+def achievement_rows(player):
+    return [
+        ("first_win", "Первая победа", player.get("wins", 0) >= 1, "1 победа · 100 монет"),
+        ("wins_10", "Боец арены", player.get("wins", 0) >= 10, "10 побед · 300 монет"),
+        ("wins_50", "Легенда арены", player.get("wins", 0) >= 50, "50 побед · 1000 монет"),
+        ("trophies_100", "Первые кубки", player.get("trophies", 0) >= 100, "100 кубков · 150 монет"),
+        ("trophies_500", "Путь к вершине", player.get("trophies", 0) >= 500, "500 кубков · 500 монет"),
+        ("fighters_5", "Коллекционер", len(player.get("owned", [])) >= 5, "5 бойцов · 500 монет"),
+        ("boxes_10", "Любитель сюрпризов", player.get("boxes_opened", 0) >= 10, "10 ящиков · 250 монет"),
+    ]
+
+
+async def show_achievements(callback: CallbackQuery, selected="all"):
+    p = get_player(callback.from_user)
+    feature_check_achievements(p)
+    checks = achievement_rows(p)
+    claimed = set(p.get("claimed_achievements", []))
+    if selected == "completed":
+        visible = [item for item in checks if item[2]]
+    elif selected == "progress":
+        visible = [item for item in checks if not item[2]]
+    else:
+        visible = checks
+    labels = {"all": "Все", "completed": "Выполненные", "progress": "В процессе"}
+    lines = [
+        "🎯 <b>ДОСТИЖЕНИЯ</b>",
+        "",
+        f"Фильтр: <b>{labels.get(selected, 'Все')}</b>",
+        f"Выполнено: <b>{sum(1 for item in checks if item[2])}/{len(checks)}</b>",
+        "",
+        "Награда автоматически выдаётся при выполнении.",
+        "",
+    ]
+    for aid, name, done, desc in visible:
+        status = "✅" if aid in claimed else ("🔓" if done else "🔒")
+        lines.append(f"{status} <b>{name}</b> — {desc}")
+    if not visible:
+        lines.append("В этой категории пока нет достижений.")
+    rows = [
+        [
+            InlineKeyboardButton(text=("✅ " if selected == "all" else "") + "Все", callback_data="achievements:all"),
+            InlineKeyboardButton(text=("✅ " if selected == "completed" else "") + "Выполненные", callback_data="achievements:completed"),
+        ],
+        [InlineKeyboardButton(text=("✅ " if selected == "progress" else "") + "В процессе", callback_data="achievements:progress")],
+        [InlineKeyboardButton(text="⬅️ Назад", callback_data="profile")],
+    ]
+    await replace_screen(callback.message, "\\n".join(lines), kb(rows), "profile")
+
+
 @dp.callback_query(F.data == "achievements")
 async def achievements_screen(callback: CallbackQuery):
-    p = get_player(callback.from_user)
-    checks = [
-        ("first_win", "Первая победа", p.get("wins", 0) >= 1, "1 победа · 100 монет"),
-        ("wins_10", "Боец арены", p.get("wins", 0) >= 10, "10 побед · 300 монет"),
-        ("wins_50", "Легенда арены", p.get("wins", 0) >= 50, "50 побед · 1000 монет"),
-        ("trophies_100", "Первые кубки", p.get("trophies", 0) >= 100, "100 кубков · 150 монет"),
-        ("trophies_500", "Путь к вершине", p.get("trophies", 0) >= 500, "500 кубков · 500 монет"),
-        ("fighters_5", "Коллекционер", len(p.get("owned", [])) >= 5, "5 бойцов · 500 монет"),
-        ("boxes_10", "Любитель сюрпризов", p.get("boxes_opened", 0) >= 10, "10 ящиков · 250 монет"),
-    ]
-    feature_check_achievements(p)
-    lines = [f"{'✅' if aid in p.get('claimed_achievements', []) else ('🔓' if done else '🔒')} <b>{name}</b> — {desc}"
-             for aid, name, done, desc in checks]
-    await replace_screen(callback.message, "🎯 <b>ДОСТИЖЕНИЯ</b>\n\nНаграда автоматически выдаётся при выполнении.\n\n" + "\n".join(lines),
-                         back_keyboard("profile"), "profile")
+    await show_achievements(callback, "all")
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("achievements:"))
+async def achievements_filter(callback: CallbackQuery):
+    selected = callback.data.split(":", 1)[1]
+    if selected not in ("all", "completed", "progress"):
+        await callback.answer("Неизвестный фильтр.", show_alert=True)
+        return
+    await show_achievements(callback, selected)
     await callback.answer()
 
 
