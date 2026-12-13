@@ -731,6 +731,9 @@ PASS_TRACK_REWARDS = {
     35: {"free": ("power_points", 100, "100 очков силы"), "plus": ("power_points", 250, "250 очков силы")},
     40: {"free": ("gems", 5, "5 гемов"), "plus": ("mega_box", 1, "Мегаящик")},
     45: {"free": ("mega_box", 1, "Мегаящик"), "plus": ("omega_box", 1, "Омегаящик")},
+    55: {"free": ("coins", 500, "500 монет"), "plus": ("gems", 25, "25 гемов")},
+    60: {"free": ("power_points", 300, "300 очков силы"), "plus": ("mega_box", 2, "2 Мегаящика")},
+    65: {"free": ("gems", 15, "15 гемов"), "plus": ("omega_box", 1, "Омегаящик")},
 }
 
 
