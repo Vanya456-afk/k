@@ -148,17 +148,17 @@ async def vip_screen(callback: CallbackQuery):
     active = vip_active(p)
     expires = p.get("vanilla_vip_until", "—")
     text = (
-        "⭐ <b>VANILLA VIP</b>\\n\\n"
-        + ("<b>Статус: АКТИВЕН</b>\\n" if active else "<b>Статус: не активен</b>\\n")
-        + (f"Действует до: <b>{expires}</b>\\n\\n" if active else "\\n")
-        + "Уникальности VIP:\\n"
-        "🏷 Особый титул «Участник Вип»\\n"
-        "🏆 Х2 кубки за победы\\n"
-        "💎 100 гемов каждую неделю\\n"
-        "🎟 Х2 опыта Vanilla Pass\\n"
-        "⭐ Vanilla Plus со скидкой — 25 Stars\\n"
-        "🐱 Эксклюзивный персонаж Кит\\n"
-        "🕶 Особый скин «Взломщик Кит»\\n\\n"
+        "⭐ <b>VANILLA VIP</b>\n\n"
+        + ("<b>Статус: АКТИВЕН</b>\n" if active else "<b>Статус: не активен</b>\n")
+        + (f"Действует до: <b>{expires}</b>\n\n" if active else "\n")
+        + "Уникальности VIP:\n"
+        "🏷 Особый титул «Участник Вип»\n"
+        "🏆 Х2 кубки за победы\n"
+        "💎 100 гемов каждую неделю\n"
+        "🎟 Х2 опыта Vanilla Pass\n"
+        "⭐ Vanilla Plus со скидкой — 25 Stars\n"
+        "🐱 Эксклюзивный персонаж Кит\n"
+        "🕶 Особый скин «Взломщик Кит»\n\n"
         "Выбери срок подписки:"
     )
     await replace_screen(callback.message, text, vip_keyboard(p), "menu")
@@ -207,5 +207,5 @@ async def vip_weekly(callback: CallbackQuery):
     p["gems"] = p.get("gems", 0) + 100
     p["vip_weekly_claimed"] = week_key
     await save_player(callback.from_user.id)
-    await replace_screen(callback.message, "💎 <b>VIP-БОНУС ПОЛУЧЕН!</b>\\n\\n+100 гемов. Возвращайся на следующей неделе!", back_keyboard("vip:screen"), "menu")
+    await replace_screen(callback.message, "💎 <b>VIP-БОНУС ПОЛУЧЕН!</b>\n\n+100 гемов. Возвращайся на следующей неделе!", back_keyboard("vip:screen"), "menu")
     await callback.answer("100 гемов начислено!")
