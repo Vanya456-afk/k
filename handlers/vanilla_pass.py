@@ -323,10 +323,10 @@ async def vpass_claim70(callback: CallbackQuery):
     await save_player(callback.from_user.id)
     await replace_screen(
         callback.message,
-        "😇 <b>АНГЕЛЬСКАЯ НАГРАДА ПОЛУЧЕНА!</b>\\n\\n"
-        "Ларри и Лори получили три облика:\\n"
-        "• Ангелы Ларри и Лори\\n"
-        "• Сияющие Ангелы Ларри и Лори\\n"
+        "😇 <b>АНГЕЛЬСКАЯ НАГРАДА ПОЛУЧЕНА!</b>\n\n"
+        "Ларри и Лори получили три облика:\n"
+        "• Ангелы Ларри и Лори\n"
+        "• Сияющие Ангелы Ларри и Лори\n"
         "• Тёмные Ангелы Ларри и Лори",
         pass_rewards_keyboard(p), None
     )
