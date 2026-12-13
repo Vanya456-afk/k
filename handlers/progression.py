@@ -121,52 +121,91 @@ async def faction_gift(callback: CallbackQuery):
     await callback.answer("Подарок получен!")
 
 
+VIP_PLANS = {
+    "30": {"days": 30, "stars": 25, "label": "1 месяц"},
+    "90": {"days": 90, "stars": 75, "label": "3 месяца"},
+    "180": {"days": 180, "stars": 125, "label": "6 месяцев"},
+    "365": {"days": 365, "stars": 175, "label": "1 год"},
+}
+
+
+def vip_keyboard(player):
+    rows = []
+    if vip_active(player):
+        rows.append([InlineKeyboardButton(text="🎁 Забрать 100 гемов за неделю", callback_data="vip:weekly")])
+    for code, plan in VIP_PLANS.items():
+        rows.append([InlineKeyboardButton(
+            text=f"⭐ {plan['label']} — {plan['stars']} Stars",
+            callback_data=f"vip:buy:{code}"
+        )])
+    rows.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="events")])
+    return kb(rows)
+
+
 @dp.callback_query(F.data == "vip:screen")
 async def vip_screen(callback: CallbackQuery):
     p = get_player(callback.from_user)
-    active = p.get("vanilla_vip", False)
-    text = ("⭐ <b>VANILLA VIP АКТИВЕН</b>\n\n"
-            "Тебе доступен VIP-бонус: ежедневные 300 монет. Забрать можно один раз в день."
-            if active else
-            "⭐ <b>VANILLA VIP</b>\n\n"
-            "Стоимость: <b>5 000 монет</b> (разовая покупка).\n"
-            "Бонус: ежедневные 300 монет и особый титул «Vanilla VIP».")
-    rows = []
-    if active:
-        rows.append([InlineKeyboardButton(text="🎁 Забрать VIP-бонус", callback_data="vip:daily")])
-    else:
-        rows.append([InlineKeyboardButton(text="⭐ Купить за 5 000 монет", callback_data="vip:buy")])
-    rows.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="events")])
-    await replace_screen(callback.message, text, kb(rows), "menu")
+    active = vip_active(p)
+    expires = p.get("vanilla_vip_until", "—")
+    text = (
+        "⭐ <b>VANILLA VIP</b>\\n\\n"
+        + ("<b>Статус: АКТИВЕН</b>\\n" if active else "<b>Статус: не активен</b>\\n")
+        + (f"Действует до: <b>{expires}</b>\\n\\n" if active else "\\n")
+        + "Уникальности VIP:\\n"
+        "🏷 Особый титул «Участник Вип»\\n"
+        "🏆 Х2 кубки за победы\\n"
+        "💎 100 гемов каждую неделю\\n"
+        "🎟 Х2 опыта Vanilla Pass\\n"
+        "⭐ Vanilla Plus со скидкой — 25 Stars\\n"
+        "🐱 Эксклюзивный персонаж Кит\\n"
+        "🕶 Особый скин «Взломщик Кит»\\n\\n"
+        "Выбери срок подписки:"
+    )
+    await replace_screen(callback.message, text, vip_keyboard(p), "menu")
     await callback.answer()
 
 
-@dp.callback_query(F.data == "vip:buy")
+@dp.callback_query(F.data.startswith("vip:buy:"))
 async def vip_buy(callback: CallbackQuery):
+    if callback.message.chat.type != "private":
+        await callback.answer("Покупка VIP доступна только в личном чате с ботом.", show_alert=True)
+        return
+    code = callback.data.rsplit(":", 1)[1]
+    plan = VIP_PLANS.get(code)
+    if not plan:
+        await callback.answer("Тариф не найден.", show_alert=True)
+        return
     p = get_player(callback.from_user)
-    if p.get("vanilla_vip"):
-        await callback.answer("VIP уже активен.", show_alert=True); return
-    if p.get("coins", 0) < 5000:
-        await callback.answer("Нужно 5 000 монет.", show_alert=True); return
-    p["coins"] -= 5000
-    p["vanilla_vip"] = True
-    if "Vanilla VIP" not in p.setdefault("titles", ["Новичок"]):
-        p["titles"].append("Vanilla VIP")
-    await save_player(callback.from_user.id)
-    await replace_screen(callback.message, "⭐ <b>ПОЗДРАВЛЯЕМ!</b>\n\nVanilla VIP активирован навсегда. Ежедневный бонус — 300 монет.", back_keyboard("vip:screen"), "menu")
-    await callback.answer("VIP активирован!")
+    try:
+        me = await bot.get_me()
+        await bot.send_invoice(
+            chat_id=callback.from_user.id,
+            title=f"Vanilla VIP — {plan['label']}",
+            description="Подписка Vanilla VIP: Х2 кубки и опыт, еженедельные гемы, Кит и эксклюзивный скин.",
+            payload=f"vanilla_vip:{callback.from_user.id}:{plan['days']}:{plan['stars']}",
+            provider_token="",
+            currency="XTR",
+            prices=[LabeledPrice(label=f"Vanilla VIP · {plan['label']}", amount=plan["stars"])],
+        )
+        await callback.answer(f"Счёт на {plan['stars']} Stars отправлен в личные сообщения.")
+    except Exception:
+        logger.exception("Не удалось создать счёт Vanilla VIP для %s", callback.from_user.id)
+        await callback.answer("Не удалось создать счёт. Попробуй позже.", show_alert=True)
 
 
-@dp.callback_query(F.data == "vip:daily")
-async def vip_daily(callback: CallbackQuery):
+@dp.callback_query(F.data == "vip:weekly")
+async def vip_weekly(callback: CallbackQuery):
     p = get_player(callback.from_user)
-    today = str(date.today())
-    if not p.get("vanilla_vip"):
-        await callback.answer("Сначала приобрети VIP.", show_alert=True); return
-    if p.get("vip_daily_date") == today:
-        await callback.answer("VIP-бонус уже получен сегодня.", show_alert=True); return
-    p["coins"] = p.get("coins", 0) + 300
-    p["vip_daily_date"] = today
+    if not vip_active(p):
+        await callback.answer("VIP не активен.", show_alert=True)
+        return
+    today = date.today()
+    week_key = f"{today.isocalendar().year}-{today.isocalendar().week}"
+    if p.get("vip_weekly_claimed") == week_key:
+        await callback.answer("100 гемов за эту неделю уже получены.", show_alert=True)
+        return
+    p["gems"] = p.get("gems", 0) + 100
+    p["vip_weekly_claimed"] = week_key
     await save_player(callback.from_user.id)
-    await replace_screen(callback.message, "⭐ <b>VIP-БОНУС ПОЛУЧЕН!</b>\n\n🪙 +300 монет", back_keyboard("vip:screen"), "menu")
-    await callback.answer("300 монет начислено!")
+    await replace_screen(callback.message, "💎 <b>VIP-БОНУС ПОЛУЧЕН!</b>\\n\\n+100 гемов. Возвращайся на следующей неделе!", back_keyboard("vip:screen"), "menu")
+    await callback.answer("100 гемов начислено!")
