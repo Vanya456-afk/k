@@ -61,6 +61,9 @@ async def events_screen(callback: CallbackQuery):
 
 @dp.callback_query(F.data.startswith("event:side:"))
 async def choose_event_side(callback: CallbackQuery):
+    if date.today() < SEASON_START or date.today() > SEASON_END:
+        await callback.answer("Сезон будет доступен с 19 декабря 2026 года по 25 января 2027 года.", show_alert=True)
+        return
     faction = callback.data.rsplit(":", 1)[1]
     if faction not in ("angel", "demon"):
         await callback.answer("Сторона не найдена.", show_alert=True)
@@ -130,6 +133,9 @@ async def advent_claim(callback: CallbackQuery):
 
 @dp.callback_query(F.data.startswith("event:gift:"))
 async def faction_gift(callback: CallbackQuery):
+    if date.today() < SEASON_START or date.today() > SEASON_END:
+        await callback.answer("Подарки будут доступны во время сезона: 19.12.2026–25.01.2027.", show_alert=True)
+        return
     faction = callback.data.rsplit(":", 1)[1]
     if faction not in GIFT_REWARDS:
         await callback.answer("Подарок не найден.", show_alert=True); return
@@ -183,6 +189,9 @@ SHOP_SKIN_NAMES = {
 
 @dp.callback_query(F.data.startswith("event:drop:"))
 async def faction_drop(callback: CallbackQuery):
+    if date.today() < SEASON_START or date.today() > SEASON_END:
+        await callback.answer("Дропы будут доступны во время сезона: 19.12.2026–25.01.2027.", show_alert=True)
+        return
     faction = callback.data.rsplit(":", 1)[1]
     if faction not in FACTION_DROP_SKINS:
         await callback.answer("Дроп не найден.", show_alert=True)
