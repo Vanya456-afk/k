@@ -675,7 +675,7 @@ def pass_level(p):
     return p.get("pass_xp", 0) // PASS_LEVEL_XP
 
 def pass_bonus_level(p):
-    return max(0, pass_level(p) - 50)
+    return max(0, pass_level(p) - 70)
 
 def vip_active(player):
     expires = player.get("vanilla_vip_until")
