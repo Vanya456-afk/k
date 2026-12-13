@@ -161,9 +161,9 @@ async def vpass_payment(message: Message):
         p.setdefault("equipped_skins", {})["kit"] = "hacker"
         await save_player(message.from_user.id)
         await message.answer(
-            "🎉 <b>VANILLA VIP АКТИВИРОВАН!</b>\\n\\n"
-            f"Срок: {days} дней\\nДействует до: <b>{expiry.isoformat()}</b>\\n"
-            "🏷 Титул «Участник Вип»\\n🐱 Кит и скин «Взломщик Кит» открыты!\\n"
+            "🎉 <b>VANILLA VIP АКТИВИРОВАН!</b>\n\n"
+            f"Срок: {days} дней\nДействует до: <b>{expiry.isoformat()}</b>\n"
+            "🏷 Титул «Участник Вип»\n🐱 Кит и скин «Взломщик Кит» открыты!\n"
             "🏆 Х2 кубки · 🎟 Х2 опыта Vanilla Pass · 💎 100 гемов каждую неделю."
         )
         return
