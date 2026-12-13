@@ -37,6 +37,7 @@ def event_keyboard():
         [InlineKeyboardButton(text="🎄 Адвент-календарь", callback_data="event:advent")],
         [InlineKeyboardButton(text="😇 Подарок ангела", callback_data="event:gift:angel")],
         [InlineKeyboardButton(text="😈 Подарок демона", callback_data="event:gift:demon")],
+        [InlineKeyboardButton(text="🎁 Реферальная система", callback_data="referrals")],
         [InlineKeyboardButton(text="⭐ Vanilla VIP", callback_data="vip:screen")],
         [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")],
     ])
