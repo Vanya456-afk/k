@@ -151,6 +151,7 @@ async def vpass_payment(message: Message):
         p["vanilla_vip"] = True
         if "Участник Вип" not in p.setdefault("titles", ["Новичок"]):
             p["titles"].append("Участник Вип")
+        p["title"] = "Участник Вип"
         if "kit" not in p.setdefault("owned", []):
             p["owned"].append("kit")
         p.setdefault("levels", {}).setdefault("kit", 1)
