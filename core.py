@@ -414,6 +414,7 @@ def main_keyboard():
         [InlineKeyboardButton(text="🌟 Путь к славе", callback_data="trophyroad")],
         [InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
         [InlineKeyboardButton(text="👥 Друзья и кланы", callback_data="social")],
+        [InlineKeyboardButton(text="✨ Сезон духов", callback_data="events")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos")],
         [InlineKeyboardButton(text="🎅 Тайный Санта", callback_data="santa:screen")],
     ])
