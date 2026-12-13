@@ -23,7 +23,7 @@ ADVENT_REWARDS = {
     28: ("omega_boxes", 1, "Омегаящик"),
     29: ("coins", 750, "750 монет"),
     30: ("gems", 25, "25 гемов"),
-    31: ("omega_boxes", 2, "2 Омегаящика"),
+    31: ("skin", "dark_angel_colt", "Скин «Тёмный Ангел Кольт»"),
 }
 
 GIFT_REWARDS = {
@@ -34,9 +34,13 @@ GIFT_REWARDS = {
 
 def event_keyboard():
     return kb([
+        [InlineKeyboardButton(text="😇 Выбрать сторону Ангелов", callback_data="event:side:angel")],
+        [InlineKeyboardButton(text="😈 Выбрать сторону Демонов", callback_data="event:side:demon")],
         [InlineKeyboardButton(text="🎄 Адвент-календарь", callback_data="event:advent")],
-        [InlineKeyboardButton(text="😇 Подарок ангела", callback_data="event:gift:angel")],
-        [InlineKeyboardButton(text="😈 Подарок демона", callback_data="event:gift:demon")],
+        [InlineKeyboardButton(text="😇 Подарок Ангела", callback_data="event:gift:angel")],
+        [InlineKeyboardButton(text="😈 Подарок Демона", callback_data="event:gift:demon")],
+        [InlineKeyboardButton(text="✨ Ангельский дроп", callback_data="event:drop:angel")],
+        [InlineKeyboardButton(text="🔥 Демонский дроп", callback_data="event:drop:demon")],
         [InlineKeyboardButton(text="🎁 Реферальная система", callback_data="referrals")],
         [InlineKeyboardButton(text="⭐ Vanilla VIP", callback_data="vip:screen")],
         [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")],
@@ -46,11 +50,36 @@ def event_keyboard():
 @dp.callback_query(F.data == "events")
 async def events_screen(callback: CallbackQuery):
     await replace_screen(callback.message,
-        "✨ <b>СЕЗОН ДУХОВ</b>\n\n"
-        "Забирай ежедневные награды адвент-календаря и особые подарки двух сторон.\n"
+        "😇😈 <b>БИТВА АНГЕЛОВ И ДЕМОНОВ · СЕЗОН 2</b>\n\n"
+        "Выбери сторону, открывай особые дропы и забирай подарки Ангелов и Демонов.\n"
         "Событие проходит с 13 по 31 декабря 2026 года.",
-        event_keyboard(), "menu")
+        event_keyboard(), "season2")
     await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("event:side:"))
+async def choose_event_side(callback: CallbackQuery):
+    faction = callback.data.rsplit(":", 1)[1]
+    if faction not in ("angel", "demon"):
+        await callback.answer("Сторона не найдена.", show_alert=True)
+        return
+    p = get_player(callback.from_user)
+    previous = p.get("faction")
+    if previous and previous != faction:
+        await callback.answer("Сторону можно выбрать только один раз.", show_alert=True)
+        return
+    p["faction"] = faction
+    await save_player(callback.from_user.id)
+    label = "Ангелов 😇" if faction == "angel" else "Демонов 😈"
+    await replace_screen(
+        callback.message,
+        f"⚔️ Ты присоединился к стороне <b>{label}</b>!\\n\\n"
+        "Теперь главное меню будет оформлено в цветах твоей стороны. "
+        "Ты можешь получать подарки и открывать дропы своей стороны.",
+        back_keyboard("events"),
+        "angel_menu" if faction == "angel" else "demon_menu"
+    )
+    await callback.answer("Сторона выбрана!")
 
 
 @dp.callback_query(F.data == "event:advent")
@@ -85,7 +114,12 @@ async def advent_claim(callback: CallbackQuery):
     if today.day in claimed:
         await callback.answer("Подарок за сегодня уже получен.", show_alert=True); return
     kind, amount, label = ADVENT_REWARDS[today.day]
-    p[kind] = p.get(kind, 0) + amount
+    if kind == "skin":
+        p.setdefault("shop_skins", [])
+        if amount not in p["shop_skins"]:
+            p["shop_skins"].append(amount)
+    else:
+        p[kind] = p.get(kind, 0) + amount
     claimed.append(today.day)
     await save_player(callback.from_user.id)
     await replace_screen(callback.message, f"🎉 <b>ПОДАРОК ПОЛУЧЕН!</b>\n\n{label}", back_keyboard("events"), "menu")
@@ -98,6 +132,8 @@ async def faction_gift(callback: CallbackQuery):
     if faction not in GIFT_REWARDS:
         await callback.answer("Подарок не найден.", show_alert=True); return
     p = get_player(callback.from_user)
+    if p.get("faction") != faction:
+        await callback.answer("Сначала выбери эту сторону в меню события.", show_alert=True); return
     claimed = p.setdefault("faction_gifts_claimed", [])
     if faction in claimed:
         await callback.answer("Этот подарок уже получен.", show_alert=True); return
@@ -106,6 +142,10 @@ async def faction_gift(callback: CallbackQuery):
     p["gems"] = p.get("gems", 0) + reward["gems"]
     p["power_points"] = p.get("power_points", 0) + reward.get("power_points", 0)
     p["omega_boxes"] = p.get("omega_boxes", 0) + reward.get("omega_boxes", 0)
+    special_skin = "light_colt" if faction == "angel" else "demon_bull"
+    p.setdefault("shop_skins", [])
+    if special_skin not in p["shop_skins"]:
+        p["shop_skins"].append(special_skin)
     if reward["title"] not in p.setdefault("titles", ["Новичок"]):
         p["titles"].append(reward["title"])
     claimed.append(faction)
@@ -116,9 +156,61 @@ async def faction_gift(callback: CallbackQuery):
         f"🪙 +{reward['coins']} монет\n💎 +{reward['gems']} гемов\n"
         + (f"💪 +{reward.get('power_points', 0)} очков силы\n" if reward.get("power_points") else "")
         + (f"🎁 +{reward.get('omega_boxes', 0)} Омегаящик\n" if reward.get("omega_boxes") else "")
-        + f"🏷 Титул: {reward['title']}",
-        back_keyboard("events"), "menu")
+        + f"🏷 Титул: {reward['title']}\\n"
+        + f"🎨 Получен эксклюзивный скин: {'Ангел Света Кольт' if faction == 'angel' else 'Демон Булл'}",
+        back_keyboard("events"), "angel_gift" if faction == "angel" else "demon_gift")
     await callback.answer("Подарок получен!")
+
+
+FACTION_DROP_SKINS = {
+    "angel": ["angel_lily", "dark_angel_edgar", "lightbringer_edgar", "herald_darkness_edgar"],
+    "demon": ["demon_mortis", "devil_mortis", "otherworld_mortis", "demon_emz"],
+}
+
+SHOP_SKIN_NAMES = {
+    "angel_lily": "Ангел Лили",
+    "dark_angel_edgar": "Тёмный Ангел Эдгар",
+    "lightbringer_edgar": "Светоносный Эдгар",
+    "herald_darkness_edgar": "Вестник Тьмы Эдгар",
+    "demon_mortis": "Демон Мортис",
+    "devil_mortis": "Дьявольский Мортис",
+    "otherworld_mortis": "Потусторонний Мортис",
+    "demon_emz": "Демон Эмз",
+}
+
+
+@dp.callback_query(F.data.startswith("event:drop:"))
+async def faction_drop(callback: CallbackQuery):
+    faction = callback.data.rsplit(":", 1)[1]
+    if faction not in FACTION_DROP_SKINS:
+        await callback.answer("Дроп не найден.", show_alert=True)
+        return
+    p = get_player(callback.from_user)
+    if p.get("faction") != faction:
+        await callback.answer("Выбери соответствующую сторону перед открытием дропа.", show_alert=True)
+        return
+    today_key = str(date.today())
+    field = f"{faction}_drop_date"
+    if p.get(field) == today_key:
+        await callback.answer("Ты уже открывал этот дроп сегодня. Возвращайся завтра!", show_alert=True)
+        return
+    skin_id = random.choice(FACTION_DROP_SKINS[faction])
+    skins = p.setdefault("shop_skins", [])
+    if skin_id in skins:
+        p["gems"] = p.get("gems", 0) + 50
+        result = f"🎁 Повторный скин «{SHOP_SKIN_NAMES[skin_id]}» заменён на 50 гемов."
+    else:
+        skins.append(skin_id)
+        result = f"🎨 Выпал эксклюзивный скин: <b>{SHOP_SKIN_NAMES[skin_id]}</b>!"
+    p[field] = today_key
+    await save_player(callback.from_user.id)
+    image = "angel_gift" if faction == "angel" else "demon_gift"
+    await replace_screen(
+        callback.message,
+        f"{'😇 АНГЕЛЬСКИЙ ДРОП' if faction == 'angel' else '😈 ДЕМОНСКИЙ ДРОП'}\\n\\n{result}",
+        back_keyboard("events"), image
+    )
+    await callback.answer("Дроп открыт!")
 
 
 VIP_PLANS = {
