@@ -100,10 +100,15 @@ async def vpass_precheckout(query: PreCheckoutQuery):
     if p.get("pass_plus"):
         await query.answer(ok=False, error_message="Vanilla Plus уже активен на твоём аккаунте.")
         return
-    expected_price = 25 if vip_active(p) else PASS_PRICE_STARS
+    try:
+        invoice_price = int(payload[2]) if len(payload) == 3 else -1
+    except ValueError:
+        invoice_price = -1
+    discount_valid = invoice_price == 25 and vip_active(p)
+    regular_valid = invoice_price == PASS_PRICE_STARS
     if (len(payload) != 3 or payload[0] != "vanilla_plus"
-            or payload[1] != str(query.from_user.id) or payload[2] != str(expected_price)
-            or query.currency != "XTR" or query.total_amount != expected_price):
+            or payload[1] != str(query.from_user.id) or not (discount_valid or regular_valid)
+            or query.currency != "XTR" or query.total_amount != invoice_price):
         await query.answer(ok=False, error_message="Счёт не прошёл проверку. Не оплачивай его.")
         return
     await query.answer(ok=True)
@@ -169,9 +174,8 @@ async def vpass_payment(message: Message):
     except (ValueError, IndexError):
         charged_price = -1
     p = get_player(message.from_user)
-    expected_price = 25 if vip_active(p) else PASS_PRICE_STARS
-    if (not payload_ok or charged_price != payment.total_amount
-            or charged_price != expected_price or payment.currency != "XTR"):
+    if (not payload_ok or charged_price not in (25, PASS_PRICE_STARS)
+            or charged_price != payment.total_amount or payment.currency != "XTR"):
         logger.error(
             "Vanilla Plus payment validation failed: user=%s payload=%s currency=%s amount=%s",
             message.from_user.id, payment.invoice_payload, payment.currency, payment.total_amount
