@@ -268,40 +268,103 @@ async def buy_special_action(callback: CallbackQuery):
 # ------------------------- СКИНЫ В МАГАЗИНЕ -------------------------
 
 SHOP_SKINS = {
-    "harpy_melodie": {"name": "Гарпия Мелоди", "brawler": "melody", "price": 149},
-    "shark_colt": {"name": "Акула Кольт", "brawler": "colt", "price": 49},
-    "ghost_rider_draco": {"name": "Призрачный Всадник Драко", "brawler": "draco", "price": 299},
-    "witch_shelly": {"name": "Колдунья Шелли", "brawler": "shelly", "price": 199},
+    "harpy_melodie": {"name": "Гарпия Мелоди", "brawler": "melody", "price": 149, "faction": "neutral"},
+    "shark_colt": {"name": "Акула Кольт", "brawler": "colt", "price": 49, "faction": "neutral"},
+    "ghost_rider_draco": {"name": "Призрачный Всадник Драко", "brawler": "draco", "price": 299, "faction": "neutral"},
+    "witch_shelly": {"name": "Колдунья Шелли", "brawler": "shelly", "price": 199, "faction": "neutral"},
+    "angel_buster": {"name": "Ангел Бастер", "brawler": "buster", "price": 149, "faction": "angel"},
+    "angel_gene": {"name": "Ангел Джин", "brawler": "gene", "price": 49, "faction": "angel"},
+    "angel_lily": {"name": "Ангел Лили", "brawler": "lily", "unlock": "angel_drop", "faction": "angel"},
+    "light_colt": {"name": "Ангел Света Кольт", "brawler": "colt", "unlock": "angel_gift", "faction": "angel"},
+    "heavenly_meg": {"name": "Небесная Мэг", "brawler": "meg", "price": 149, "faction": "angel"},
+    "dark_angel_edgar": {"name": "Тёмный Ангел Эдгар", "brawler": "edgar", "unlock": "angel_drop", "faction": "angel"},
+    "lightbringer_edgar": {"name": "Светоносный Эдгар", "brawler": "edgar", "unlock": "angel_drop", "faction": "angel"},
+    "herald_darkness_edgar": {"name": "Вестник Тьмы Эдгар", "brawler": "edgar", "unlock": "angel_drop", "faction": "angel"},
+    "ascended_8bit": {"name": "Вознёсшийся 8-Бит", "brawler": "eight_bit", "price": 149, "faction": "angel"},
+    "hellfang": {"name": "Адский Фэнг", "brawler": "fang", "price": 149, "faction": "demon"},
+    "imp_colette": {"name": "Бесёнок Колетт", "brawler": "colette", "price": 79, "faction": "demon"},
+    "demon_bo": {"name": "Демон Бо", "brawler": "bo", "price": 149, "faction": "demon"},
+    "demon_bull": {"name": "Демон Булл", "brawler": "bull", "unlock": "demon_gift", "faction": "demon"},
+    "demon_willow": {"name": "Демон Виллоу", "brawler": "willow", "price": 149, "faction": "demon"},
+    "demon_mortis": {"name": "Демон Мортис", "brawler": "mortis", "unlock": "demon_drop", "faction": "demon"},
+    "devil_mortis": {"name": "Дьявольский Мортис", "brawler": "mortis", "unlock": "demon_drop", "faction": "demon"},
+    "otherworld_mortis": {"name": "Потусторонний Мортис", "brawler": "mortis", "unlock": "demon_drop", "faction": "demon"},
+    "demon_emz": {"name": "Демон Эмз", "brawler": "emz", "unlock": "demon_drop", "faction": "demon"},
+    "devilish_amber": {"name": "Дьявольская Амбер", "brawler": "amber", "price": 0, "faction": "demon"},
+    "gloomy_gus": {"name": "Мрачный Гас", "brawler": "gus", "price": 199, "faction": "demon"},
+    "dark_angel_colt": {"name": "Тёмный Ангел Кольт", "brawler": "colt", "unlock": "advent", "faction": "angel"},
+    "angels_larry_lawrie": {"name": "Ангелы Ларри и Лори", "brawler": "larry_lawrie", "unlock": "pass70", "faction": "angel"},
+    "radiant_angels_larry_lawrie": {"name": "Сияющие Ангелы Ларри и Лори", "brawler": "larry_lawrie", "unlock": "pass70", "faction": "angel"},
+    "dark_angels_larry_lawrie": {"name": "Тёмные Ангелы Ларри и Лори", "brawler": "larry_lawrie", "unlock": "pass70", "faction": "angel"},
 }
 
-def shop_skins_keyboard(player):
+
+def _skin_owned(player, skin_id):
+    return skin_id in player.setdefault("shop_skins", [])
+
+
+def _skin_button_label(player, skin_id, skin):
+    if _skin_owned(player, skin_id):
+        return ("✅ Надет" if player.setdefault("equipped_skins", {}).get(skin["brawler"]) == skin_id else "Надеть")
+    if "price" in skin:
+        return "БЕСПЛАТНО" if skin["price"] == 0 else f"{skin['price']} 💎"
+    unlock_labels = {
+        "angel_drop": "Только из ангельских дропов",
+        "demon_drop": "Только из демонских дропов",
+        "angel_gift": "Подарок Ангела",
+        "demon_gift": "Подарок Демона",
+        "advent": "Адвент · 31 декабря",
+        "pass70": "Vanilla Pass · 70 уровень",
+    }
+    return unlock_labels.get(skin.get("unlock"), "Особая награда")
+
+
+def shop_skins_keyboard(player, faction):
     rows = []
-    owned = player.setdefault("shop_skins", [])
-    equipped = player.setdefault("equipped_skins", {})
     for skin_id, skin in SHOP_SKINS.items():
-        brawler = skin["brawler"]
-        if skin_id in owned:
-            is_equipped = equipped.get(brawler) == skin_id
-            label = "✅ Надет" if is_equipped else "Надеть"
-            action = f"shop_skin:equip:{skin_id}"
-        else:
-            label = f"Купить за {skin['price']} 💎"
-            action = f"shop_skin:buy:{skin_id}"
+        if skin["faction"] != faction:
+            continue
         rows.append([InlineKeyboardButton(
-            text=f"🎨 {skin['name']} — {label}",
-            callback_data=action
+            text=f"🎨 {skin['name']} — {_skin_button_label(player, skin_id, skin)}",
+            callback_data=(f"shop_skin:equip:{skin_id}" if _skin_owned(player, skin_id)
+                           else f"shop_skin:buy:{skin_id}" if "price" in skin
+                           else "shop:skins:" + faction)
         )])
-    rows.append([InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")])
+    rows.extend([
+        [InlineKeyboardButton(text="⬅️ Ангелы" if faction == "angel" else "⬅️ Демоны",
+                              callback_data="shop:skins:" + faction)],
+        [InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")],
+    ])
     return kb(rows)
 
 
 @dp.callback_query(F.data == "shop:skins")
 async def shop_skins_screen(callback: CallbackQuery):
     p = get_player(callback.from_user)
-    lines = ["🎨 <b>СКИНЫ</b>", "", "Выбери косметический образ для бойца:", ""]
+    await replace_screen(
+        callback.message,
+        "🎨 <b>СКИНЫ СЕЗОНА «БИТВА АНГЕЛОВ И ДЕМОНОВ»</b>\n\nВыбери сторону:",
+        kb([
+            [InlineKeyboardButton(text="😇 Ангелы", callback_data="shop:skins:angel")],
+            [InlineKeyboardButton(text="😈 Демоны", callback_data="shop:skins:demon")],
+            [InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")],
+        ]),
+        "shop"
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data.in_({"shop:skins:angel", "shop:skins:demon"}))
+async def shop_skins_faction(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    faction = callback.data.rsplit(":", 1)[1]
+    title = "АНГЕЛЫ 😇" if faction == "angel" else "ДЕМОНЫ 😈"
+    lines = [f"🎨 <b>СКИНЫ — {title}</b>", "", f"Твои гемы: <b>{p.get('gems', 0)}</b>", ""]
     for skin in SHOP_SKINS.values():
-        lines.append(f"• <b>{skin['name']}</b> — {skin['price']} 💎")
-    await replace_screen(callback.message, "\n".join(lines), shop_skins_keyboard(p), "shop")
+        if skin["faction"] == faction:
+            price = f"{skin['price']} 💎" if "price" in skin else _skin_button_label(p, next(k for k,v in SHOP_SKINS.items() if v is skin), skin)
+            lines.append(f"• <b>{skin['name']}</b> — {price}")
+    await replace_screen(callback.message, "\n".join(lines), shop_skins_keyboard(p, faction), "shop")
     await callback.answer()
 
 
@@ -310,26 +373,27 @@ async def shop_skin_buy(callback: CallbackQuery):
     p = get_player(callback.from_user)
     skin_id = callback.data.rsplit(":", 1)[1]
     skin = SHOP_SKINS.get(skin_id)
-    if not skin:
-        await callback.answer("Скин не найден.", show_alert=True)
+    if not skin or "price" not in skin:
+        await callback.answer("Этот скин нельзя купить здесь. Получи его указанным способом.", show_alert=True)
         return
-    owned = p.setdefault("shop_skins", [])
-    if skin_id in owned:
-        await callback.answer("Этот скин уже куплен.", show_alert=True)
+    if _skin_owned(p, skin_id):
+        await callback.answer("Этот скин уже получен.", show_alert=True)
         return
-    if p.get("gems", 0) < skin["price"]:
-        await callback.answer(f"Не хватает гемов. Нужно {skin['price']} 💎.", show_alert=True)
+    price = skin["price"]
+    if p.get("gems", 0) < price:
+        await callback.answer(f"Не хватает гемов. Нужно {price} 💎.", show_alert=True)
         return
-    p["gems"] -= skin["price"]
-    owned.append(skin_id)
+    p["gems"] -= price
+    p.setdefault("shop_skins", []).append(skin_id)
     p.setdefault("equipped_skins", {})[skin["brawler"]] = skin_id
+    await save_player(callback.from_user.id)
     await replace_screen(
         callback.message,
-        f"🎉 <b>СКИН КУПЛЕН!</b>\n\n🎨 {skin['name']}\n💎 Осталось: {p['gems']}",
-        shop_skins_keyboard(p),
+        f"🎉 <b>СКИН ПОЛУЧЕН!</b>\n\n🎨 {skin['name']}\n💎 Осталось: {p['gems']}",
+        shop_skins_keyboard(p, skin["faction"]),
         "shop"
     )
-    await callback.answer("Скин куплен и надет!")
+    await callback.answer("Скин получен и надет!")
 
 
 @dp.callback_query(F.data.startswith("shop_skin:equip:"))
@@ -337,14 +401,15 @@ async def shop_skin_equip(callback: CallbackQuery):
     p = get_player(callback.from_user)
     skin_id = callback.data.rsplit(":", 1)[1]
     skin = SHOP_SKINS.get(skin_id)
-    if not skin or skin_id not in p.setdefault("shop_skins", []):
-        await callback.answer("Сначала купи этот скин.", show_alert=True)
+    if not skin or not _skin_owned(p, skin_id):
+        await callback.answer("Сначала получи этот скин.", show_alert=True)
         return
     p.setdefault("equipped_skins", {})[skin["brawler"]] = skin_id
+    await save_player(callback.from_user.id)
     await replace_screen(
         callback.message,
         f"✅ Скин «{skin['name']}» надет на {BRAWLERS[skin['brawler']]['name']}.",
-        shop_skins_keyboard(p),
+        shop_skins_keyboard(p, skin["faction"]),
         "shop"
     )
     await callback.answer("Скин надет!")
