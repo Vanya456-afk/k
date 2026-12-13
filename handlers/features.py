@@ -222,7 +222,7 @@ async def show_achievements(callback: CallbackQuery, selected="all"):
         [InlineKeyboardButton(text=("✅ " if selected == "progress" else "") + "В процессе", callback_data="achievements:progress")],
         [InlineKeyboardButton(text="⬅️ Назад", callback_data="profile")],
     ]
-    await replace_screen(callback.message, "\\n".join(lines), kb(rows), "profile")
+    await replace_screen(callback.message, "\n".join(lines), kb(rows), "profile")
 
 
 @dp.callback_query(F.data == "achievements")
