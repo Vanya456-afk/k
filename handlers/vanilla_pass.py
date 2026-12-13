@@ -9,8 +9,8 @@ async def vpass_open(callback: CallbackQuery):
     xp = p.get("pass_xp", 0)
     level = pass_level(p)
     text = (
-        "🎟 <b>VANILLA PASS</b>\n🎄 Сезон 1 — «Рождественский праздник»\n\n"
-        f"⭐ Опыт: <b>{xp} XP</b>\n🏅 Уровень: <b>{level}/50</b>\n"
+        "🎟 <b>VANILLA PASS</b>\n😇😈 Сезон 2 — «Битва Ангелов и Демонов»\n\n"
+        f"⭐ Опыт: <b>{xp} XP</b>\n🏅 Уровень: <b>{level}/70</b>\n"
         f"🎲 Бонусные уровни: <b>{pass_bonus_level(p)}</b>\n"
         f"💎 Vanilla Plus: {'активен' if p.get('pass_plus') else 'не куплен'}\n\n"
         "Опыт начисляется только за выполнение квестов, а не за сами бои.\n"
@@ -49,8 +49,8 @@ async def vpass_rewards(callback: CallbackQuery):
     track_lines.extend([
         "",
         "25 уровень: бесплатная дорожка — Омегаящик; Plus — Кольт.",
-        "50 уровень: бесплатная дорожка — Осьминог Фэнг или альтернативная награда; Plus — эксклюзивный скин «Корсар Кольт».",
-        "После 50 уровня доступны бонусные уровни."
+        "50 уровень: бесплатная дорожка — Ларри и Лори; Plus — эксклюзивный скин «Корсар Кольт».",
+        "70 уровень: три расцветки скина «Ангелы Ларри и Лори». После 70 уровня доступны бонусные уровни."
     ])
     text = "\n".join(track_lines)
     await replace_screen(callback.message, text, pass_rewards_keyboard(p), None)
@@ -282,20 +282,13 @@ async def vpass_claim50free(callback: CallbackQuery):
     p = get_player(callback.from_user)
     if pass_level(p) < 50 or "50free" in p["pass_rewards"]:
         await callback.answer("Награда недоступна или уже получена.", show_alert=True); return
-    if "fang" not in p["owned"]:
-        p["owned"].append("fang"); p["levels"].setdefault("fang", 1)
-        reward = "Осьминог Фэнг"
-    elif "witch_shelly" not in p.get("pass_skins", []):
-        p.setdefault("pass_skins", []).append("witch_shelly")
-        reward = "эксклюзивный скин «Колдунья Шелли»"
+    if "larry_lawrie" not in p["owned"]:
+        p["owned"].append("larry_lawrie")
+        p.setdefault("levels", {}).setdefault("larry_lawrie", 1)
+        reward = "Ларри и Лори"
     else:
-        legendary = [k for k, b in BRAWLERS.items() if b.get("rarity") == "Легендарный" and k not in p["owned"]]
-        if legendary:
-            key = legendary[0]; p["owned"].append(key); p["levels"].setdefault(key, 1)
-            reward = BRAWLERS[key]["name"]
-        else:
-            p["coins"] += 5000
-            reward = "5000 монет"
+        p["coins"] += 1500
+        reward = "1500 монет (Ларри и Лори уже открыты)"
     p["pass_rewards"].append("50free")
     await replace_screen(callback.message, f"🏆 Получена награда 50 уровня: {reward}!", pass_rewards_keyboard(p), None)
     await callback.answer("Получено!")
@@ -310,6 +303,34 @@ async def vpass_claim50plus(callback: CallbackQuery):
     p["pass_rewards"].append("50plus")
     await replace_screen(callback.message, "🏴‍☠️ Получен эксклюзивный скин «Корсар Кольт»!", pass_rewards_keyboard(p), None)
     await callback.answer("Получено!")
+
+
+@dp.callback_query(F.data == "vpass:claim70")
+async def vpass_claim70(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    if pass_level(p) < 70:
+        await callback.answer("Сначала достигни 70-го уровня.", show_alert=True)
+        return
+    if "70angels" in p.setdefault("pass_rewards", []):
+        await callback.answer("Награда уже получена.", show_alert=True)
+        return
+    skins = p.setdefault("shop_skins", [])
+    for skin_id in ("angels_larry_lawrie", "radiant_angels_larry_lawrie", "dark_angels_larry_lawrie"):
+        if skin_id not in skins:
+            skins.append(skin_id)
+    p.setdefault("equipped_skins", {})["larry_lawrie"] = "angels_larry_lawrie"
+    p["pass_rewards"].append("70angels")
+    await save_player(callback.from_user.id)
+    await replace_screen(
+        callback.message,
+        "😇 <b>АНГЕЛЬСКАЯ НАГРАДА ПОЛУЧЕНА!</b>\\n\\n"
+        "Ларри и Лори получили три облика:\\n"
+        "• Ангелы Ларри и Лори\\n"
+        "• Сияющие Ангелы Ларри и Лори\\n"
+        "• Тёмные Ангелы Ларри и Лори",
+        pass_rewards_keyboard(p), None
+    )
+    await callback.answer("Все три расцветки получены!")
 
 
 @dp.callback_query(F.data == "vpass:bonus")
