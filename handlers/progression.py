@@ -73,7 +73,7 @@ async def choose_event_side(callback: CallbackQuery):
     label = "Ангелов 😇" if faction == "angel" else "Демонов 😈"
     await replace_screen(
         callback.message,
-        f"⚔️ Ты присоединился к стороне <b>{label}</b>!\\n\\n"
+        f"⚔️ Ты присоединился к стороне <b>{label}</b>!\n\n"
         "Теперь главное меню будет оформлено в цветах твоей стороны. "
         "Ты можешь получать подарки и открывать дропы своей стороны.",
         back_keyboard("events"),
@@ -156,7 +156,7 @@ async def faction_gift(callback: CallbackQuery):
         f"🪙 +{reward['coins']} монет\n💎 +{reward['gems']} гемов\n"
         + (f"💪 +{reward.get('power_points', 0)} очков силы\n" if reward.get("power_points") else "")
         + (f"🎁 +{reward.get('omega_boxes', 0)} Омегаящик\n" if reward.get("omega_boxes") else "")
-        + f"🏷 Титул: {reward['title']}\\n"
+        + f"🏷 Титул: {reward['title']}\n"
         + f"🎨 Получен эксклюзивный скин: {'Ангел Света Кольт' if faction == 'angel' else 'Демон Булл'}",
         back_keyboard("events"), "angel_gift" if faction == "angel" else "demon_gift")
     await callback.answer("Подарок получен!")
@@ -207,7 +207,7 @@ async def faction_drop(callback: CallbackQuery):
     image = "angel_gift" if faction == "angel" else "demon_gift"
     await replace_screen(
         callback.message,
-        f"{'😇 АНГЕЛЬСКИЙ ДРОП' if faction == 'angel' else '😈 ДЕМОНСКИЙ ДРОП'}\\n\\n{result}",
+        f"{'😇 АНГЕЛЬСКИЙ ДРОП' if faction == 'angel' else '😈 ДЕМОНСКИЙ ДРОП'}\n\n{result}",
         back_keyboard("events"), image
     )
     await callback.answer("Дроп открыт!")
