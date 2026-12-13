@@ -45,6 +45,10 @@ ROOT = Path(__file__).resolve().parent
 # Название menu.png НЕ МЕНЯЕМ.
 IMAGES = {
     "menu": ROOT / "menu.png",
+    "angel_menu": ROOT / "images" / "angel_menu.png",
+    "demon_menu": ROOT / "images" / "demon_menu.png",
+    "angel_gift": ROOT / "images" / "angel_gift.png",
+    "demon_gift": ROOT / "images" / "demon_gift.png",
     "shop": ROOT / "shop.png",
     "fighters": ROOT / "brawlers.png",
     "profile": ROOT / "profile.png",
@@ -52,6 +56,8 @@ IMAGES = {
     "vanilla_pass": ROOT / "images" / "vanilla_pass.png",
     "trophy_road": ROOT / "images" / "trophy_road.png",
     "mode_select": ROOT / "images" / "mode_select.png",
+    "season2": ROOT / "images" / "season2.png",
+    "season2_shop": ROOT / "images" / "season2_shop.png",
 }
 
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
@@ -176,6 +182,22 @@ BRAWLERS = {
         "health": 1250, "damage": 210, "price": 0,
         "description": "Меткий боец с мощными дальними атаками."
     },
+    "edgar": {"name": "Эдгар", "rarity": "Эпический", "health": 1050, "damage": 230, "price": 0, "description": "Прыгает к противникам и атакует быстрыми ударами."},
+    "juju": {"name": "Джу Джу", "rarity": "Мифический", "health": 1100, "damage": 220, "price": 0, "description": "Управляет стихиями и атакует на расстоянии."},
+    "shade": {"name": "Шейд", "rarity": "Эпический", "health": 1200, "damage": 215, "price": 0, "description": "Призрачный боец, способный проходить сквозь препятствия."},
+    "buster": {"name": "Бастер", "rarity": "Мифический", "health": 1750, "damage": 190, "price": 0, "description": "Защищает команду и отражает атаки."},
+    "eight_bit": {"name": "8-Бит", "rarity": "Сверхредкий", "health": 1600, "damage": 205, "price": 0, "description": "Мощный игровой автомат с усиленным уроном."},
+    "gene": {"name": "Джин", "rarity": "Мифический", "health": 1250, "damage": 205, "price": 0, "description": "Магический боец, притягивающий противников."},
+    "larry_lawrie": {"name": "Ларри и Лори", "rarity": "Мифический", "health": 1350, "damage": 215, "price": 0, "description": "Дуэт братьев-полицейских. Сражаются вместе."},
+    "lily": {"name": "Лили", "rarity": "Мифический", "health": 1300, "damage": 235, "price": 0, "description": "Скрытная боец ближнего боя."},
+    "max": {"name": "Макс", "rarity": "Мифический", "health": 1200, "damage": 210, "price": 0, "description": "Быстрая героиня, усиливающая темп команды."},
+    "willow": {"name": "Виллоу", "rarity": "Мифический", "health": 1150, "damage": 200, "price": 0, "description": "Управляет разумом противников."},
+    "otis": {"name": "Отис", "rarity": "Мифический", "health": 1250, "damage": 215, "price": 0, "description": "Морской художник, способный обезоружить врага."},
+    "colette": {"name": "Колетт", "rarity": "Эпический", "health": 1150, "damage": 225, "price": 0, "description": "Охотится за коллекционными трофеями."},
+    "emz": {"name": "Эмз", "rarity": "Эпический", "health": 1250, "damage": 205, "price": 0, "description": "Атакует облаком едкого лака для волос."},
+    "gus": {"name": "Гас", "rarity": "Сверхредкий", "health": 1200, "damage": 185, "price": 0, "description": "Создаёт духов и защитные щиты."},
+    "meg": {"name": "Мэг", "rarity": "Легендарный", "health": 1300, "damage": 225, "price": 0, "description": "Сражается в боевом меха-костюме."},
+    "amber": {"name": "Амбер", "rarity": "Легендарный", "health": 1150, "damage": 245, "price": 0, "description": "Управляет огнём и поджигает поле боя."},
 }
 
 # ------------------------- РЕЖИМЫ -------------------------
@@ -419,7 +441,7 @@ def main_keyboard():
         [InlineKeyboardButton(text="🌟 Путь к славе", callback_data="trophyroad")],
         [InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
         [InlineKeyboardButton(text="👥 Друзья и кланы", callback_data="social")],
-        [InlineKeyboardButton(text="✨ Сезон духов", callback_data="events")],
+        [InlineKeyboardButton(text="😇😈 Битва Ангелов и Демонов", callback_data="events")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos")],
         [InlineKeyboardButton(text="🎅 Тайный Санта", callback_data="santa:screen")],
     ])
@@ -578,7 +600,7 @@ async def show_main_menu(chat_id, user):
         f"🏆 Кубки: {p['trophies']}   🪙 Монеты: {p['coins']}   💎 Гемы: {p['gems']}\n\n"
         "Выбирай раздел:",
         main_keyboard(),
-        "menu",
+        ("angel_menu" if p.get("faction") == "angel" else "demon_menu" if p.get("faction") == "demon" else "menu"),
         owner_id=user.id
     )
 
