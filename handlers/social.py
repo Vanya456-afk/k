@@ -201,7 +201,8 @@ async def clan_home(callback: CallbackQuery):
                 f"Участников: {len(clan.get('members', []))}\n"
                 f"Лидер: {html.escape(players[owner_id].get('name', 'Игрок'))}")
         raid = clan_raid_for(clan)
-        raid_status = "босс повержен" if raid.get("defeated") else f"осталось {raid.get('hp', 6000)} HP"
+        await save_player(owner_id)
+        raid_status = "босс повержен" if raid.get("defeated") else f"осталось {raid.get('hp', 4000)} HP"
         text += f"\n\n⚔️ Битва дня: {raid_status}"
     else:
         text = "🏰 <b>КЛАНЫ</b>\n\nСоздай собственный клан или вступи в существующий по его ID."
@@ -268,8 +269,8 @@ def clan_raid_for(clan):
     if not raid or raid.get("date") != today:
         raid = {
             "date": today,
-            "hp": 6000,
-            "max_hp": 6000,
+            "hp": 4000,
+            "max_hp": 4000,
             "damage_by": {},
             "defeated": False,
             "rewarded": False,
@@ -300,7 +301,6 @@ async def clan_battle(callback: CallbackQuery):
         await callback.answer("Сначала вступи в клан.", show_alert=True)
         return
     raid = clan_raid_for(clan)
-    today = str(date.today())
     already_hit = raid.get("damage_by", {}).get(str(callback.from_user.id)) is not None
     rows = []
     if not raid.get("defeated") and not already_hit:
