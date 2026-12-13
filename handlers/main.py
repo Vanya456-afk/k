@@ -7,7 +7,30 @@ from core import *
 async def start(message: Message):
     if not message.from_user:
         return
-    get_player(message.from_user)
+    player = get_player(message.from_user)
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) > 1 and parts[1].startswith("ref_"):
+        try:
+            referrer_id = int(parts[1][4:])
+        except ValueError:
+            referrer_id = 0
+        uid = message.from_user.id
+        if referrer_id and referrer_id != uid and not player.get("referred_by"):
+            referrer = players.get(referrer_id)
+            if referrer:
+                player["referred_by"] = referrer_id
+                player["coins"] = player.get("coins", 0) + 300
+                player["gems"] = player.get("gems", 0) + 5
+                referrer["referral_count"] = referrer.get("referral_count", 0) + 1
+                referrer["coins"] = referrer.get("coins", 0) + 500
+                referrer["gems"] = referrer.get("gems", 0) + 10
+                await save_player(uid)
+                await save_player(referrer_id)
+                await message.answer("🎉 Ты пришёл по приглашению! Получено: 300 монет и 5 гемов.")
+                try:
+                    await bot.send_message(referrer_id, f"🎉 По твоей ссылке пришёл новый игрок! +500 монет и 10 гемов. Всего приглашено: {referrer['referral_count']}.")
+                except Exception:
+                    pass
     await show_main_menu(message.chat.id, message.from_user)
 
 
@@ -73,3 +96,18 @@ async def play(callback: CallbackQuery):
 
 
 # ------------------------- ПРОФИЛЬ -------------------------
+
+
+@dp.callback_query(F.data == "referrals")
+async def referrals_screen(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    me = await bot.get_me()
+    link = f"https://t.me/{me.username}?start=ref_{callback.from_user.id}"
+    await replace_screen(callback.message,
+        "🎁 <b>РЕФЕРАЛЬНАЯ СИСТЕМА</b>\\n\\n"
+        f"Твоя ссылка:\\n<code>{link}</code>\\n\\n"
+        f"Приглашено игроков: <b>{p.get('referral_count', 0)}</b>\\n"
+        "Награда за нового игрока: тебе — 500 монет и 10 гемов, другу — 300 монет и 5 гемов. "
+        "Награда начисляется один раз после первого запуска бота по твоей ссылке.",
+        kb([[InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")]]), "menu")
+    await callback.answer()
