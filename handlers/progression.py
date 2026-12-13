@@ -3,6 +3,8 @@ from core import *
 
 EVENT_START = date(2026, 12, 13)
 EVENT_END = date(2026, 12, 31)
+SEASON_START = date(2026, 12, 19)
+SEASON_END = date(2027, 1, 25)
 
 ADVENT_REWARDS = {
     13: ("coins", 150, "150 монет"),
@@ -52,7 +54,7 @@ async def events_screen(callback: CallbackQuery):
     await replace_screen(callback.message,
         "😇😈 <b>БИТВА АНГЕЛОВ И ДЕМОНОВ · СЕЗОН 2</b>\n\n"
         "Выбери сторону, открывай особые дропы и забирай подарки Ангелов и Демонов.\n"
-        "Событие проходит с 13 по 31 декабря 2026 года.",
+        "Сезон проходит с 19 декабря 2026 года по 25 января 2027 года. Адвент-календарь — до 31 декабря.",
         event_keyboard(), "season2")
     await callback.answer()
 
