@@ -5,6 +5,20 @@ from core import *
 
 @dp.callback_query(F.data == "vpass")
 async def vpass_open(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await replace_screen(
+            callback.message,
+            "🎟 <b>VANILLA PASS</b>\\n\\n"
+            "Новый сезон Vanilla Pass начнётся <b>19 декабря 2026 года</b>.\\n"
+            "А пока уже доступна «Битва Ангелов и Демонов»!",
+            kb([
+                [InlineKeyboardButton(text="😇😈 Открыть событие", callback_data="events")],
+                [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")]
+            ]),
+            "vanilla_pass"
+        )
+        await callback.answer("Vanilla Pass начнётся 19 декабря.")
+        return
     p = get_player(callback.from_user)
     xp = p.get("pass_xp", 0)
     level = pass_level(p)
