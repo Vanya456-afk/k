@@ -3,7 +3,7 @@ from core import *
 
 EVENT_START = date(2026, 12, 13)
 EVENT_END = date(2026, 12, 31)
-SEASON_START = date(2026, 12, 19)
+SEASON_START = date(2026, 12, 17)
 SEASON_END = date(2027, 1, 25)
 
 ADVENT_REWARDS = {
@@ -54,7 +54,7 @@ async def events_screen(callback: CallbackQuery):
     await replace_screen(callback.message,
         "😇😈 <b>БИТВА АНГЕЛОВ И ДЕМОНОВ · СЕЗОН 2</b>\n\n"
         "Выбери сторону, открывай особые дропы и забирай подарки Ангелов и Демонов.\n"
-        "Сезон проходит с 19 декабря 2026 года по 25 января 2027 года. Адвент-календарь — до 31 декабря.",
+        "Событие проходит с 17 декабря 2026 года по 25 января 2027 года. Адвент-календарь — до 31 декабря.",
         event_keyboard(), "season2")
     await callback.answer()
 
@@ -62,7 +62,7 @@ async def events_screen(callback: CallbackQuery):
 @dp.callback_query(F.data.startswith("event:side:"))
 async def choose_event_side(callback: CallbackQuery):
     if date.today() < SEASON_START or date.today() > SEASON_END:
-        await callback.answer("Сезон будет доступен с 19 декабря 2026 года по 25 января 2027 года.", show_alert=True)
+        await callback.answer("Событие доступно с 17 декабря 2026 года по 25 января 2027 года.", show_alert=True)
         return
     faction = callback.data.rsplit(":", 1)[1]
     if faction not in ("angel", "demon"):
@@ -134,7 +134,7 @@ async def advent_claim(callback: CallbackQuery):
 @dp.callback_query(F.data.startswith("event:gift:"))
 async def faction_gift(callback: CallbackQuery):
     if date.today() < SEASON_START or date.today() > SEASON_END:
-        await callback.answer("Подарки будут доступны во время сезона: 19.12.2026–25.01.2027.", show_alert=True)
+        await callback.answer("Подарки доступны во время события: 17.12.2026–25.01.2027.", show_alert=True)
         return
     faction = callback.data.rsplit(":", 1)[1]
     if faction not in GIFT_REWARDS:
@@ -190,7 +190,7 @@ SHOP_SKIN_NAMES = {
 @dp.callback_query(F.data.startswith("event:drop:"))
 async def faction_drop(callback: CallbackQuery):
     if date.today() < SEASON_START or date.today() > SEASON_END:
-        await callback.answer("Дропы будут доступны во время сезона: 19.12.2026–25.01.2027.", show_alert=True)
+        await callback.answer("Дропы доступны во время события: 17.12.2026–25.01.2027.", show_alert=True)
         return
     faction = callback.data.rsplit(":", 1)[1]
     if faction not in FACTION_DROP_SKINS:
