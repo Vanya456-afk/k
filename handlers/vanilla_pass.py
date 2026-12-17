@@ -8,8 +8,8 @@ async def vpass_open(callback: CallbackQuery):
     if date.today() < date(2026, 12, 19):
         await replace_screen(
             callback.message,
-            "🎟 <b>VANILLA PASS</b>\\n\\n"
-            "Новый сезон Vanilla Pass начнётся <b>19 декабря 2026 года</b>.\\n"
+            "🎟 <b>VANILLA PASS</b>\n\n"
+            "Новый сезон Vanilla Pass начнётся <b>19 декабря 2026 года</b>.\n"
             "А пока уже доступна «Битва Ангелов и Демонов»!",
             kb([
                 [InlineKeyboardButton(text="😇😈 Открыть событие", callback_data="events")],
@@ -36,6 +36,9 @@ async def vpass_open(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:quests")
 async def vpass_quests(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     d, s = p["pass_daily"], p["pass_season"]
     done = p["pass_done"]
@@ -53,6 +56,9 @@ async def vpass_quests(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:rewards")
 async def vpass_rewards(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     track_lines = ["🎁 <b>НАГРАДЫ VANILLA PASS</b>", "", "Бесплатная дорожка и награды Vanilla Plus:"]
     for milestone, tracks in PASS_TRACK_REWARDS.items():
@@ -73,6 +79,9 @@ async def vpass_rewards(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:buy")
 async def vpass_buy(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     if callback.message.chat.type != "private":
         await callback.answer("Оплата Vanilla Plus доступна только в личном чате с ботом.", show_alert=True)
         return
@@ -230,6 +239,9 @@ async def vpass_payment(message: Message):
 
 @dp.callback_query(F.data.startswith("vpass:claim:"))
 async def vpass_claim_track_reward(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     parts = callback.data.split(":")
     if len(parts) != 4:
         await callback.answer("Неверная награда.", show_alert=True)
@@ -269,6 +281,9 @@ async def vpass_claim_track_reward(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:claim25free")
 async def vpass_claim25free(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     if pass_level(p) < 25 or "25free" in p["pass_rewards"]:
         await callback.answer("Награда недоступна или уже получена.", show_alert=True); return
@@ -280,6 +295,9 @@ async def vpass_claim25free(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:claim25plus")
 async def vpass_claim25plus(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     if pass_level(p) < 25 or not p.get("pass_plus") or "25plus" in p["pass_rewards"]:
         await callback.answer("Награда недоступна.", show_alert=True); return
@@ -293,6 +311,9 @@ async def vpass_claim25plus(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:claim50free")
 async def vpass_claim50free(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     if pass_level(p) < 50 or "50free" in p["pass_rewards"]:
         await callback.answer("Награда недоступна или уже получена.", show_alert=True); return
@@ -310,6 +331,9 @@ async def vpass_claim50free(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:claim50plus")
 async def vpass_claim50plus(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     if pass_level(p) < 50 or not p.get("pass_plus") or "50plus" in p["pass_rewards"]:
         await callback.answer("Награда недоступна.", show_alert=True); return
@@ -321,6 +345,9 @@ async def vpass_claim50plus(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:claim70")
 async def vpass_claim70(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     if pass_level(p) < 70:
         await callback.answer("Сначала достигни 70-го уровня.", show_alert=True)
@@ -349,6 +376,9 @@ async def vpass_claim70(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "vpass:bonus")
 async def vpass_bonus(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     number = len(p.get("pass_bonus_claimed", [])) + 1
     if pass_bonus_level(p) < number:
@@ -369,6 +399,9 @@ async def vpass_bonus(callback: CallbackQuery):
 
 @dp.callback_query(F.data.in_({"vpass:bonus:free", "vpass:bonus:paid"}))
 async def vpass_bonus_choose(callback: CallbackQuery):
+    if date.today() < date(2026, 12, 19):
+        await callback.answer("Новый Vanilla Pass начнётся 19 декабря.", show_alert=True)
+        return
     p = get_player(callback.from_user)
     pending = p.get("pass_bonus_pending")
     if not pending:
