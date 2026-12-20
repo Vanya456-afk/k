@@ -7,6 +7,7 @@ from core import *
 async def start(message: Message):
     if not message.from_user:
         return
+    is_new_player = message.from_user.id not in players
     player = get_player(message.from_user)
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) > 1 and parts[1].startswith("ref_"):
@@ -31,6 +32,28 @@ async def start(message: Message):
                     await bot.send_message(referrer_id, f"🎉 По твоей ссылке пришёл новый игрок! +500 монет и 10 гемов. Всего приглашено: {referrer['referral_count']}.")
                 except Exception:
                     pass
+
+    if is_new_player:
+        welcome_keyboard = kb([
+            [InlineKeyboardButton(text="🎮 Сыграть первый бой", callback_data="play")],
+            [InlineKeyboardButton(text="🎁 Посмотреть ящики", callback_data="boxes")],
+            [InlineKeyboardButton(text="😇😈 Сезонное событие", callback_data="events")],
+            [InlineKeyboardButton(text="➡️ Открыть главное меню", callback_data="menu")],
+        ])
+        await send_screen(
+            message.chat.id,
+            "⭐ <b>ДОБРО ПОЖАЛОВАТЬ В VANILLA BRAWL!</b>\n\n"
+            "Это твоя первая игра. Начни с любого из трёх шагов:\n\n"
+            "🎮 <b>Сыграй бой</b> — выбери режим и попробуй сражение.\n"
+            "🎁 <b>Открой ящик</b> — потрать монеты и получи награды.\n"
+            "😇😈 <b>Загляни в событие</b> — выбери сторону Ангелов или Демонов.\n\n"
+            "У тебя уже есть стартовые монеты и гемы. Приятной игры!",
+            welcome_keyboard,
+            image=None,
+            owner_id=message.from_user.id
+        )
+        return
+
     await show_main_menu(message.chat.id, message.from_user)
 
 
