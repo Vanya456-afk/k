@@ -134,3 +134,20 @@ async def referrals_screen(callback: CallbackQuery):
         "Награда начисляется один раз после первого запуска бота по твоей ссылке.",
         kb([[InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")]]), "menu")
     await callback.answer()
+
+
+@dp.message(F.text == "/invite")
+async def invite_command(message: Message):
+    """Быстрый доступ к уже существующей реферальной системе."""
+    if not message.from_user:
+        return
+    p = get_player(message.from_user)
+    me = await bot.get_me()
+    link = f"https://t.me/{me.username}?start=ref_{message.from_user.id}"
+    await message.answer(
+        "🎁 <b>ПРИГЛАСИ ДРУГА В VANILLA BRAWL</b>\\n\\n"
+        f"Твоя персональная ссылка:\\n<code>{link}</code>\\n\\n"
+        "Когда новый игрок впервые запустит бота по этой ссылке, "
+        "он получит 300 монет и 5 гемов, а ты — 500 монет и 10 гемов.\\n\\n"
+        f"👥 Уже приглашено: <b>{p.get('referral_count', 0)}</b>"
+    )
