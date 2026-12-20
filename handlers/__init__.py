@@ -9,6 +9,7 @@ from . import vanilla_pass
 from . import features
 from . import social
 from . import progression
+from . import missions
 from . import admin
 from . import secret_santa
 from . import common
