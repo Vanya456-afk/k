@@ -440,6 +440,7 @@ def main_keyboard():
          InlineKeyboardButton(text="🏆 Списки лидеров", callback_data="rating")],
         [InlineKeyboardButton(text="🌟 Путь к славе", callback_data="trophyroad")],
         [InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
+        [InlineKeyboardButton(text="📋 Ежедневные задания", callback_data="missions")],
         [InlineKeyboardButton(text="👥 Друзья и кланы", callback_data="social")],
         [InlineKeyboardButton(text="😇😈 Битва Ангелов и Демонов", callback_data="events")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos")],
