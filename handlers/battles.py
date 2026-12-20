@@ -86,6 +86,12 @@ async def battle_action(callback: CallbackQuery):
     if battle["enemy_hp"] <= 0:
         del battles[uid]
         p["wins"] += 1
+        first_win_bonus = ""
+        if not p.get("first_win_bonus_claimed"):
+            p["coins"] = p.get("coins", 0) + 150
+            p["gems"] = p.get("gems", 0) + 3
+            p["first_win_bonus_claimed"] = True
+            first_win_bonus = "\n🎉 Бонус за первую победу: +150 монет и +3 гема!"
         mastery_points = feature_mastery_win(p)
         pass_add_progress(p, "wins", 1)
         p["trophies"] += mode["reward"] * (2 if vip_active(p) else 1)
@@ -95,6 +101,7 @@ async def battle_action(callback: CallbackQuery):
         extra_lines = road_messages + achievement_messages
         extra = ("\n\n" + "\n".join(extra_lines)) if extra_lines else ""
         extra += f"\n🏅 Мастерство {BRAWLERS[p['fighter']]['name']}: {mastery_points}"
+        extra += first_win_bonus
         text = (
             "🏆 <b>ПОБЕДА!</b>\n\n"
             f"{result}\n" + (f"👥 Напарники нанесли {ally_damage} урона.\n" if ally_damage else "") + "\n"
@@ -102,6 +109,7 @@ async def battle_action(callback: CallbackQuery):
             f"🪙 +{mode['coins']} монет"
             f"{extra}"
         )
+        await save_player(uid)
         await replace_screen(callback.message, text, back_keyboard(), None)
         await callback.answer("Победа!")
         return
