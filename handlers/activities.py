@@ -127,3 +127,53 @@ async def stats_screen(callback: CallbackQuery):
     ]
     await replace_screen(callback.message, "\n".join(lines), back_keyboard("profile"), "profile")
     await callback.answer()
+
+
+@dp.callback_query(F.data == "random_fighter")
+async def random_fighter(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    owned = [key for key in p.get("owned", []) if key in BRAWLERS]
+    if not owned:
+        await callback.answer("Сначала открой хотя бы одного бойца.", show_alert=True)
+        return
+    key = random.choice(owned)
+    p["fighter"] = key
+    await save_player(callback.from_user.id)
+    data = fighter_stats(p, key)
+    await replace_screen(
+        callback.message,
+        "🎲 <b>СЛУЧАЙНЫЙ БОЕЦ ВЫБРАН!</b>\n\n"
+        f"🥊 <b>{data['name']}</b>\n"
+        f"Редкость: {data['rarity']}\n"
+        f"Уровень: {data['level']}\n"
+        f"❤️ Здоровье: {data['health']}\n"
+        f"⚔️ Урон: {data['damage']}\n\n"
+        "Этот боец теперь выбран для следующего боя.",
+        kb([
+            [InlineKeyboardButton(text="🎲 Выбрать ещё раз", callback_data="random_fighter")],
+            [InlineKeyboardButton(text="🎮 Начать бой", callback_data="play")],
+            [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")],
+        ]),
+        "fighters"
+    )
+    await callback.answer("Боец выбран!")
+
+
+@dp.callback_query(F.data == "random_mode")
+async def random_mode(callback: CallbackQuery):
+    modes = [key for key in MODES if key != "training"]
+    key = random.choice(modes)
+    mode = MODES[key]
+    await replace_screen(
+        callback.message,
+        "🎲 <b>СЛУЧАЙНЫЙ РЕЖИМ</b>\n\n"
+        f"Сегодня выпал режим: <b>{mode['name']}</b>!\n"
+        "Попробуй свои силы на арене.",
+        kb([
+            [InlineKeyboardButton(text="⚔️ Играть в этот режим", callback_data=f"mode:{key}")],
+            [InlineKeyboardButton(text="🎲 Другой режим", callback_data="random_mode")],
+            [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu")],
+        ]),
+        "mode_select"
+    )
+    await callback.answer("Режим выбран!")
