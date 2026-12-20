@@ -444,6 +444,8 @@ def main_keyboard():
         [InlineKeyboardButton(text="📅 Еженедельные испытания", callback_data="weekly")],
         [InlineKeyboardButton(text="📚 Коллекция бойцов", callback_data="collection")],
         [InlineKeyboardButton(text="📊 Статистика", callback_data="stats")],
+        [InlineKeyboardButton(text="🎲 Случайный боец", callback_data="random_fighter"),
+         InlineKeyboardButton(text="🎮 Случайный режим", callback_data="random_mode")],
         [InlineKeyboardButton(text="👥 Друзья и кланы", callback_data="social")],
         [InlineKeyboardButton(text="😇😈 Битва Ангелов и Демонов", callback_data="events")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos")],
