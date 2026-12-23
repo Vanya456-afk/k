@@ -462,7 +462,7 @@ async def winter_offers_screen(callback: CallbackQuery):
     p = get_player(callback.from_user)
     today = date.today()
     lines = [
-        "🎄 <b>ПРЕДНОВОДНИЕ АКЦИИ</b>",
+        "🎄 <b>ПРЕДНОВОГОДНИЕ АКЦИИ</b>",
         "",
         "Праздничные наборы — отдельно от остальных предложений.",
         "Старые акции и спецпредложения остаются без изменений.",
