@@ -2,6 +2,7 @@
 from core import *
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import re
 
 KYIV = ZoneInfo("Europe/Kyiv")
 CALENDAR_START = date(2026, 12, 24)
@@ -43,7 +44,7 @@ async def winter_calendar_screen(callback: CallbackQuery):
     p = get_player(callback.from_user)
     today = datetime.now(KYIV).date()
     lines = [
-        "🎄 <b>ПРЕДНОВОДНИЙ КАЛЕНДАРЬ</b>",
+        "🎄 <b>ПРЕДНОВОГОДНИЙ КАЛЕНДАРЬ</b>",
         "",
         "Последняя неделя подарков: с 24 по 30 декабря.",
         "Каждый подарок можно забрать только в соответствующий день.",
@@ -56,7 +57,7 @@ async def winter_calendar_screen(callback: CallbackQuery):
         lines.extend(["", "Первый подарок откроется 24 декабря!"])
     elif today > CALENDAR_END:
         lines.extend(["", "Календарь завершён. Спасибо за участие!"])
-    await replace_screen(callback.message, "\\n".join(lines), winter_calendar_keyboard(p, today), "shop")
+    await replace_screen(callback.message, "\n".join(lines), winter_calendar_keyboard(p, today), "shop")
     await callback.answer()
 
 
@@ -95,7 +96,7 @@ async def winter_calendar_claim(callback: CallbackQuery):
     await save_player(callback.from_user.id)
     await replace_screen(
         callback.message,
-        f"🎉 <b>ПОДАРОК ЗА {day} ДЕКАБРЯ ПОЛУЧЕН!</b>\\n\\n🎁 {label}",
+        f"🎉 <b>ПОДАРОК ЗА {day} ДЕКАБРЯ ПОЛУЧЕН!</b>\n\n🎁 {label}",
         winter_calendar_keyboard(p, today),
         "shop"
     )
@@ -113,7 +114,7 @@ async def capture_vanilla_news(message: Message):
     if db_pool is None:
         logger.warning("Vanilla news not stored: DATABASE_URL is not configured.")
         return
-    cleaned = body.replace("#vanillabrawl", "").replace("#VanillaBrawl", "").strip()
+    cleaned = re.sub(r"#vanillabrawl\\b", "", body, flags=re.IGNORECASE).strip()
     async with db_pool.acquire() as conn:
         await conn.execute(
             "INSERT INTO vanilla_news (message_id, published_at, text) VALUES ($1, $2, $3) "
@@ -133,15 +134,15 @@ async def vanilla_news_screen(callback: CallbackQuery):
             )
         if not rows:
             body = (
-                "Пока нет новостей с хэштегом #vanillabrawl.\\n\\n"
+                "Пока нет новостей с хэштегом #vanillabrawl.\n\n"
                 "Публикуй посты в @drowk1opilko с этим хэштегом — они появятся здесь."
             )
         else:
             parts = ["📰 <b>НОВОСТИ VANILLA BRAWL</b>", ""]
             for row in rows:
                 published = row["published_at"].astimezone(KYIV).strftime("%d.%m.%Y")
-                parts.extend([f"📅 <b>{published}</b>", html.escape(row["text"]), ""])
-            body = "\\n".join(parts)
+                parts.extend([f"📅 <b>{published}</b>", html.escape(row["text"][:650]), ""])
+            body = "\n".join(parts)
     await replace_screen(
         callback.message,
         body,
