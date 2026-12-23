@@ -293,6 +293,7 @@ SHOP_SKINS = {
     "devilish_amber": {"name": "Дьявольская Амбер", "brawler": "amber", "price": 0, "faction": "demon"},
     "gloomy_gus": {"name": "Мрачный Гас", "brawler": "gus", "price": 199, "faction": "demon"},
     "dark_angel_colt": {"name": "Тёмный Ангел Кольт", "brawler": "colt", "unlock": "advent", "faction": "angel"},
+    "nutcracker_draco": {"name": "Щелкунчик Драко", "brawler": "draco", "unlock": "advent", "faction": "neutral"},
     "angels_larry_lawrie": {"name": "Ангелы Ларри и Лори", "brawler": "larry_lawrie", "unlock": "pass70", "faction": "angel"},
     "radiant_angels_larry_lawrie": {"name": "Сияющие Ангелы Ларри и Лори", "brawler": "larry_lawrie", "unlock": "pass70", "faction": "angel"},
     "dark_angels_larry_lawrie": {"name": "Тёмные Ангелы Ларри и Лори", "brawler": "larry_lawrie", "unlock": "pass70", "faction": "angel"},
@@ -313,7 +314,7 @@ def _skin_button_label(player, skin_id, skin):
         "demon_drop": "Только из демонских дропов",
         "angel_gift": "Подарок Ангела",
         "demon_gift": "Подарок Демона",
-        "advent": "Адвент · 31 декабря",
+        "advent": "Предновогодний календарь",
         "pass70": "Vanilla Pass · 70 уровень",
     }
     return unlock_labels.get(skin.get("unlock"), "Особая награда")
@@ -414,5 +415,102 @@ async def shop_skin_equip(callback: CallbackQuery):
     )
     await callback.answer("Скин надет!")
 
+
+
+
+# ------------------------- ПРЕДНОВОДНИЕ АКЦИИ -------------------------
+
+WINTER_OFFERS = {
+    "winter_coins": {
+        "name": "Новогодний запас",
+        "price": 49,
+        "description": "500 монет + 150 очков силы",
+        "rewards": [("coins", 500), ("power_points", 150)],
+    },
+    "winter_mega": {
+        "name": "Праздничный набор",
+        "price": 99,
+        "description": "2 Мегаящика + 300 очков силы",
+        "rewards": [("mega_box", 2), ("power_points", 300)],
+    },
+    "winter_omega": {
+        "name": "Набор «Снежный вихрь»",
+        "price": 199,
+        "description": "3 Омегаящика + 1 000 монет",
+        "rewards": [("omega_box", 3), ("coins", 1000)],
+    },
+}
+
+
+def winter_offers_keyboard(player):
+    claimed = player.setdefault("claimed_winter_offers", [])
+    rows = []
+    for offer_id, offer in WINTER_OFFERS.items():
+        if offer_id in claimed:
+            label = f"✅ {offer['name']} — куплено"
+            callback_data = "winter_offers"
+        else:
+            label = f"🎄 {offer['name']} — {offer['price']} 💎"
+            callback_data = f"winter_offer:buy:{offer_id}"
+        rows.append([InlineKeyboardButton(text=label, callback_data=callback_data)])
+    rows.append([InlineKeyboardButton(text="⬅️ В магазин", callback_data="shop")])
+    return kb(rows)
+
+
+@dp.callback_query(F.data == "winter_offers")
+async def winter_offers_screen(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    today = date.today()
+    lines = [
+        "🎄 <b>ПРЕДНОВОДНИЕ АКЦИИ</b>",
+        "",
+        "Праздничные наборы — отдельно от остальных предложений.",
+        "Старые акции и спецпредложения остаются без изменений.",
+        "",
+        f"💎 Твои гемы: <b>{p.get('gems', 0)}</b>",
+        "",
+    ]
+    for offer in WINTER_OFFERS.values():
+        lines.append(f"🎁 <b>{offer['name']}</b> — {offer['price']} 💎")
+        lines.append(offer["description"])
+        lines.append("")
+    if today > date(2026, 12, 31):
+        lines.append("Предновогодние предложения завершены.")
+    await replace_screen(callback.message, "\\n".join(lines), winter_offers_keyboard(p), "shop")
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("winter_offer:buy:"))
+async def winter_offer_buy(callback: CallbackQuery):
+    p = get_player(callback.from_user)
+    offer_id = callback.data.rsplit(":", 1)[1]
+    offer = WINTER_OFFERS.get(offer_id)
+    if offer is None:
+        await callback.answer("Акция не найдена.", show_alert=True)
+        return
+    if date.today() > date(2026, 12, 31):
+        await callback.answer("Предновогодние акции завершены.", show_alert=True)
+        return
+    claimed = p.setdefault("claimed_winter_offers", [])
+    if offer_id in claimed:
+        await callback.answer("Ты уже покупал этот набор.", show_alert=True)
+        return
+    if p.get("gems", 0) < offer["price"]:
+        await callback.answer(f"Не хватает гемов. Нужно {offer['price']} 💎.", show_alert=True)
+        return
+    p["gems"] -= offer["price"]
+    for kind, amount in offer["rewards"]:
+        pass_give(p, kind, amount)
+    claimed.append(offer_id)
+    await save_player(callback.from_user.id)
+    await replace_screen(
+        callback.message,
+        f"🎉 <b>ПРЕДНОВОДНЯЯ АКЦИЯ ПОЛУЧЕНА!</b>\\n\\n"
+        f"🎁 {offer['name']}\\n{offer['description']}\\n"
+        f"💎 Осталось: {p['gems']}",
+        winter_offers_keyboard(p),
+        "shop"
+    )
+    await callback.answer("Набор получен!")
 
 # ------------------------- ЯЩИКИ ---------------------------
