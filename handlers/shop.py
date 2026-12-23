@@ -418,7 +418,7 @@ async def shop_skin_equip(callback: CallbackQuery):
 
 
 
-# ------------------------- ПРЕДНОВОДНИЕ АКЦИИ -------------------------
+# ------------------------- ПРЕДНОВОГОДНИЕ АКЦИИ -------------------------
 
 WINTER_OFFERS = {
     "winter_coins": {
@@ -476,7 +476,7 @@ async def winter_offers_screen(callback: CallbackQuery):
         lines.append("")
     if today > date(2026, 12, 31):
         lines.append("Предновогодние предложения завершены.")
-    await replace_screen(callback.message, "\\n".join(lines), winter_offers_keyboard(p), "shop")
+    await replace_screen(callback.message, "\n".join(lines), winter_offers_keyboard(p), "shop")
     await callback.answer()
 
 
@@ -505,8 +505,8 @@ async def winter_offer_buy(callback: CallbackQuery):
     await save_player(callback.from_user.id)
     await replace_screen(
         callback.message,
-        f"🎉 <b>ПРЕДНОВОДНЯЯ АКЦИЯ ПОЛУЧЕНА!</b>\\n\\n"
-        f"🎁 {offer['name']}\\n{offer['description']}\\n"
+        f"🎉 <b>ПРЕДНОВОГОДНЯЯ АКЦИЯ ПОЛУЧЕНА!</b>\n\n"
+        f"🎁 {offer['name']}\n{offer['description']}\n"
         f"💎 Осталось: {p['gems']}",
         winter_offers_keyboard(p),
         "shop"
