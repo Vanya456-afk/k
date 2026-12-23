@@ -48,7 +48,7 @@ async def startup():
     # Сначала загружаем прогресс, и только затем включаем приём обновлений.
     await init_database()
     webhook_url = f"{BASE_URL.rstrip('/')}/telegram"
-    await bot.set_webhook(url=webhook_url, secret_token=WEBHOOK_SECRET)
+    await bot.set_webhook(url=webhook_url, secret_token=WEBHOOK_SECRET, allowed_updates=dp.resolve_used_update_types())
     logger.info("Vanilla Brawl webhook установлен: %s", webhook_url)
 
 
