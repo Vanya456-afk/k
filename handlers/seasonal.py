@@ -114,7 +114,7 @@ async def capture_vanilla_news(message: Message):
     if db_pool is None:
         logger.warning("Vanilla news not stored: DATABASE_URL is not configured.")
         return
-    cleaned = re.sub(r"#vanillabrawl\\b", "", body, flags=re.IGNORECASE).strip()
+    cleaned = re.sub(r"#vanillabrawl\b", "", body, flags=re.IGNORECASE).strip()
     async with db_pool.acquire() as conn:
         await conn.execute(
             "INSERT INTO vanilla_news (message_id, published_at, text) VALUES ($1, $2, $3) "
