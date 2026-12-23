@@ -13,4 +13,5 @@ from . import missions
 from . import activities
 from . import admin
 from . import secret_santa
+from . import seasonal
 from . import common
