@@ -259,6 +259,7 @@ async def init_database():
     async with db_pool.acquire() as conn:
         await conn.execute("CREATE TABLE IF NOT EXISTS players (user_id BIGINT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())")
         await conn.execute("CREATE TABLE IF NOT EXISTS secret_santa (id INTEGER PRIMARY KEY CHECK (id = 1), data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())")
+        await conn.execute("CREATE TABLE IF NOT EXISTS vanilla_news (message_id BIGINT PRIMARY KEY, published_at TIMESTAMPTZ NOT NULL, text TEXT NOT NULL)")
         rows = await conn.fetch("SELECT user_id, data FROM players")
     loaded = 0
     for row in rows:
@@ -440,6 +441,8 @@ def main_keyboard():
          InlineKeyboardButton(text="🏆 Списки лидеров", callback_data="rating")],
         [InlineKeyboardButton(text="🌟 Путь к славе", callback_data="trophyroad")],
         [InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
+        [InlineKeyboardButton(text="🎄 Предновогодний календарь", callback_data="winter_calendar")],
+        [InlineKeyboardButton(text="📰 Новости Vanilla Brawl", callback_data="vanilla_news")],
         [InlineKeyboardButton(text="📋 Ежедневные задания", callback_data="missions")],
         [InlineKeyboardButton(text="📅 Еженедельные испытания", callback_data="weekly")],
         [InlineKeyboardButton(text="📚 Коллекция бойцов", callback_data="collection")],
