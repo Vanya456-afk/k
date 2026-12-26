@@ -431,28 +431,17 @@ def kb(rows):
 
 
 def main_keyboard():
+    # Облегчённое меню перед завершением проекта.
+    # Дополнительные разделы скрыты, прогресс игроков и их данные не удаляются.
     return kb([
-        [InlineKeyboardButton(text="🎟 Vanilla Pass", callback_data="vpass")],
         [InlineKeyboardButton(text="🎮 Играть", callback_data="play"),
          InlineKeyboardButton(text="🥊 Бойцы", callback_data="fighters")],
         [InlineKeyboardButton(text="👤 Профиль", callback_data="profile"),
          InlineKeyboardButton(text="🛒 Магазин", callback_data="shop")],
-        [InlineKeyboardButton(text="🎁 Ящики", callback_data="boxes"),
-         InlineKeyboardButton(text="🏆 Списки лидеров", callback_data="rating")],
+        [InlineKeyboardButton(text="🎁 Ящики", callback_data="boxes")],
         [InlineKeyboardButton(text="🌟 Путь к славе", callback_data="trophyroad")],
-        [InlineKeyboardButton(text="🎯 Достижения", callback_data="achievements")],
-        [InlineKeyboardButton(text="🎄 Предновогодний календарь", callback_data="winter_calendar")],
         [InlineKeyboardButton(text="📰 Новости Vanilla Brawl", callback_data="vanilla_news")],
-        [InlineKeyboardButton(text="📋 Ежедневные задания", callback_data="missions")],
-        [InlineKeyboardButton(text="📅 Еженедельные испытания", callback_data="weekly")],
-        [InlineKeyboardButton(text="📚 Коллекция бойцов", callback_data="collection")],
-        [InlineKeyboardButton(text="📊 Статистика", callback_data="stats")],
-        [InlineKeyboardButton(text="🎲 Случайный боец", callback_data="random_fighter"),
-         InlineKeyboardButton(text="🎮 Случайный режим", callback_data="random_mode")],
-        [InlineKeyboardButton(text="👥 Друзья и кланы", callback_data="social")],
-        [InlineKeyboardButton(text="😇😈 Битва Ангелов и Демонов", callback_data="events")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promos")],
-        [InlineKeyboardButton(text="🎅 Тайный Санта", callback_data="santa:screen")],
     ])
 
 
