@@ -37,16 +37,14 @@ async def start(message: Message):
         welcome_keyboard = kb([
             [InlineKeyboardButton(text="🎮 Сыграть первый бой", callback_data="play")],
             [InlineKeyboardButton(text="🎁 Посмотреть ящики", callback_data="boxes")],
-            [InlineKeyboardButton(text="😇😈 Сезонное событие", callback_data="events")],
             [InlineKeyboardButton(text="➡️ Открыть главное меню", callback_data="menu")],
         ])
         await send_screen(
             message.chat.id,
             "⭐ <b>ДОБРО ПОЖАЛОВАТЬ В VANILLA BRAWL!</b>\n\n"
-            "Это твоя первая игра. Начни с любого из трёх шагов:\n\n"
+            "Это твоя первая игра. Начни с двух простых шагов:\n\n"
             "🎮 <b>Сыграй бой</b> — выбери режим и попробуй сражение.\n"
-            "🎁 <b>Открой ящик</b> — потрать монеты и получи награды.\n"
-            "😇😈 <b>Загляни в событие</b> — выбери сторону Ангелов или Демонов.\n\n"
+            "🎁 <b>Открой ящик</b> — потрать монеты и получи награды.\n\n"
             "У тебя уже есть стартовые монеты и гемы. Приятной игры!",
             welcome_keyboard,
             image=None,
